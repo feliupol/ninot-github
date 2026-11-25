@@ -1,6 +1,6 @@
 //! Git hosting over smart HTTP with the real git client.
 
-mod common;
+use crate::common;
 
 use common::{Api, TempDir, clone_url, commit_file, git, git_ok};
 use ninot_github::Server;

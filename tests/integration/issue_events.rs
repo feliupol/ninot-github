@@ -1,6 +1,6 @@
 //! Issue events: list for an issue, list for a repository, and get by id.
 
-mod common;
+use crate::common;
 
 use ninot_github::Server;
 use ninot_github::fixtures::{PullRequestSeed, SeedField, TimelineEventSeed, UserSeed};

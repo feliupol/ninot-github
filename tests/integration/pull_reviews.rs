@@ -1,6 +1,6 @@
 //! Pull request review lifecycle, review comments, merge checks and branch updates.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::time::Duration;

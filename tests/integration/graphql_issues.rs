@@ -1,6 +1,6 @@
 //! GraphQL issue fields and mutations, over plain HTTP.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

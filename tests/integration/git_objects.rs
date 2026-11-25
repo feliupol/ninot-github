@@ -1,6 +1,6 @@
 //! Git blobs, trees, commits and tags over the Git Database REST API.
 
-mod common;
+use crate::common;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;

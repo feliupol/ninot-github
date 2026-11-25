@@ -11,7 +11,7 @@
 //! parallel never compete for the port. `NINOT_RUNNER_TARBALL` names an already downloaded
 //! tarball.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

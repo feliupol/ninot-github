@@ -1,6 +1,6 @@
 //! Primary and secondary rate limits, driven through the test clock.
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

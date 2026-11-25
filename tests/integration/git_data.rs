@@ -1,6 +1,6 @@
 //! Refs, commits, branches and contents after pushing with the real git client.
 
-mod common;
+use crate::common;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;

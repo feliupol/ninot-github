@@ -1,6 +1,6 @@
 //! Users, organizations and the repository lifecycle.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

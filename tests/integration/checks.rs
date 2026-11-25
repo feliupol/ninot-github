@@ -1,6 +1,6 @@
 //! Check runs and check suites.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

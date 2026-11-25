@@ -1,6 +1,6 @@
 //! Injected latency and failures, against the REST API and git.
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

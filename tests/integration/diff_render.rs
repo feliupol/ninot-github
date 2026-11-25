@@ -1,6 +1,6 @@
 //! Diff and patch media types compared with `git diff` and `git format-patch`.
 
-mod common;
+use crate::common;
 
 use std::fs;
 

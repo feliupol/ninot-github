@@ -1,6 +1,6 @@
 //! Webhook management and signed deliveries.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

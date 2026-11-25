@@ -1,6 +1,6 @@
 //! User, label, topic, commit and code search.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

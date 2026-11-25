@@ -1,7 +1,7 @@
 //! The Actions service endpoints a registered runner calls: token exchange, broker session and
 //! message queue, and the run service that hands out and completes a job.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

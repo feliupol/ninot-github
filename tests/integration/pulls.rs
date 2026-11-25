@@ -1,6 +1,6 @@
 //! Pull request review and comment read models.
 
-mod common;
+use crate::common;
 
 use ninot_github::Server;
 use ninot_github::fixtures::{

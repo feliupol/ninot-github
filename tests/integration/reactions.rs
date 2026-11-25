@@ -1,6 +1,6 @@
 //! Reactions on issues, pull requests, comments and releases.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

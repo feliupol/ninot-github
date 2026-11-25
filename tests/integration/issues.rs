@@ -1,6 +1,6 @@
 //! Issue update, labels, assignees, milestones, comments, locks and cross-repository lists.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

@@ -1,6 +1,6 @@
 //! Webhook events beyond ping and push, checked through the HTTP API and recorded deliveries.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::time::Duration;

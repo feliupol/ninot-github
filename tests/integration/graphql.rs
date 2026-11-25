@@ -1,6 +1,6 @@
 //! The GraphQL subset, over plain HTTP.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

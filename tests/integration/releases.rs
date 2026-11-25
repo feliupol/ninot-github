@@ -1,6 +1,6 @@
 //! Releases, tags and asset upload and download.
 
-mod common;
+use crate::common;
 
 use common::{Api, TempDir, clone_url, git_ok};
 use ninot_github::Server;

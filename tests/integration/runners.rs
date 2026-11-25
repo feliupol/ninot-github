@@ -1,6 +1,6 @@
 //! Organization self-hosted runners, registration tokens, labels and runner groups.
 
-mod common;
+use crate::common;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

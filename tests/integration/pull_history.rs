@@ -1,7 +1,7 @@
 //! Pull-request history: the issue timeline, pull-request commits and files, and the paging
 //! of every list a history reader walks.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

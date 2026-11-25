@@ -1,6 +1,6 @@
 //! Protocol-level behaviour of the HTTP server.
 
-mod common;
+use crate::common;
 
 use ninot_github::Server;
 use reqwest::blocking::Client;

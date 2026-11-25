@@ -1,6 +1,6 @@
 //! The OAuth web flow of a GitHub App and the user access tokens it issues.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;

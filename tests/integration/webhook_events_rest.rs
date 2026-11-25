@@ -1,6 +1,6 @@
 //! Webhook deliveries from REST operations added after the object-handle events.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::time::Duration;

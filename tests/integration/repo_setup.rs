@@ -1,7 +1,7 @@
 //! Repository administration: topics, Actions permissions, environments, their branch
 //! policies and secrets, rulesets, and the plan limits on private repositories.
 
-mod common;
+use crate::common;
 
 use common::Api;
 use ninot_github::Server;
