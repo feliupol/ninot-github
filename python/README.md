@@ -62,8 +62,21 @@ fault into the real HTTP request path.
 
 For GitHub App flows, call `project.add_installation(installation_id)`.
 The server accepts JWT-shaped Bearer credentials at the App installation
-endpoints and returns a repository-scoped installation token. Installation
-permissions default to none; seed only the scope used by the scenario:
+endpoints and returns a repository-scoped installation token. Without
+`permissions`, an installation grants `checks`, `contents`, `issues` and
+`pull_requests` write and `metadata` read. Pass an `InstallationPermissions`
+to grant exactly the permissions the scenario uses; `metadata` is always
+readable, and an operation outside the grant answers `403 Resource not
+accessible by integration`, as on GitHub:
+
+```python
+repository.add_installation(
+    17,
+    permissions={"contents": "write", "statuses": "read", "checks": "read"},
+)
+```
+
+`secrets_permission` adds Actions secrets access to either grant:
 
 ```python
 from ninot_github import ActionsPublicKeySeed, ActionsSecretSeed, Server
@@ -87,7 +100,8 @@ with Server() as server:
 ```
 
 `secrets_permission` accepts `"read"`, `"write"`, or omission. Minted
-installation tokens are restricted to that repository and explicit permission;
+installation tokens are restricted to that repository and the grant, or to the
+narrower `permissions` the token request names;
 the built-in administrator token retains its normal full fixture access.
 
 ### Pull-request history

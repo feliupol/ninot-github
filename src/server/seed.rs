@@ -556,7 +556,11 @@ impl Repository {
 
     /// Seeds a GitHub App installation associated with this repository.
     pub fn add_installation(&self, installation_id: u64) -> io::Result<()> {
-        self.add_installation_with_secrets_permission(installation_id, None)
+        self.add_installation_with_permissions(
+            installation_id,
+            None,
+            crate::fixtures::InstallationPermissions::SEEDED,
+        )
     }
 
     /// Seeds an installation and its explicit repository Actions secrets permission.
@@ -565,14 +569,11 @@ impl Repository {
         installation_id: u64,
         secrets_permission: Option<crate::fixtures::ActionsSecretsPermission>,
     ) -> io::Result<()> {
-        self.ensure_running()?;
-        lock(&self.app.state).add_installation(
-            &self.owner,
-            &self.name,
+        self.add_installation_with_permissions(
             installation_id,
-            secrets_permission,
-        );
-        Ok(())
+            None,
+            seeded_with_secrets(secrets_permission),
+        )
     }
 
     /// Seeds a GitHub App installation of `app_id` on this repository.
@@ -588,13 +589,31 @@ impl Repository {
         app_id: u64,
         secrets_permission: Option<crate::fixtures::ActionsSecretsPermission>,
     ) -> io::Result<()> {
+        self.add_installation_with_permissions(
+            installation_id,
+            Some(app_id),
+            seeded_with_secrets(secrets_permission),
+        )
+    }
+
+    /// Seeds an installation of `app_id`, or of the default app 1, granting exactly
+    /// `permissions` on this repository.
+    pub fn add_installation_with_permissions(
+        &self,
+        installation_id: u64,
+        app_id: Option<u64>,
+        permissions: crate::fixtures::InstallationPermissions,
+    ) -> io::Result<()> {
         self.ensure_running()?;
+        permissions
+            .validate()
+            .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
         lock(&self.app.state).insert_installation(
             &self.owner,
             &self.name,
             installation_id,
-            app_id,
-            secrets_permission,
+            app_id.unwrap_or(1),
+            permissions,
         );
         Ok(())
     }
@@ -2038,3 +2057,13 @@ fn ensure_app_running(app: &App) -> io::Result<()> {
 }
 
 mod plan;
+
+/// The grant of an installation seeded without explicit permissions, with `secrets`.
+fn seeded_with_secrets(
+    secrets: Option<crate::fixtures::ActionsSecretsPermission>,
+) -> crate::fixtures::InstallationPermissions {
+    crate::fixtures::InstallationPermissions {
+        secrets: secrets.map(crate::fixtures::PermissionLevel::from),
+        ..crate::fixtures::InstallationPermissions::SEEDED
+    }
+}

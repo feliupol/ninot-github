@@ -3,6 +3,28 @@
 from typing import Any, Literal, Optional, TypedDict, Union
 
 ActionsSecretsPermission = Literal["read", "write"]
+PermissionLevel = Literal["read", "write"]
+
+
+class InstallationPermissions(TypedDict, total=False):
+    """Repository permissions a GitHub App installation grants, named as GitHub's.
+
+    An omitted permission is not granted; ``metadata`` is always readable.
+    ``workflows`` accepts only ``"write"``.
+    """
+
+    actions: PermissionLevel
+    administration: PermissionLevel
+    checks: PermissionLevel
+    contents: PermissionLevel
+    environments: PermissionLevel
+    issues: PermissionLevel
+    metadata: PermissionLevel
+    pull_requests: PermissionLevel
+    repository_hooks: PermissionLevel
+    secrets: PermissionLevel
+    statuses: PermissionLevel
+    workflows: PermissionLevel
 
 
 class ActionsPublicKeySeed(TypedDict):

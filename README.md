@@ -100,15 +100,17 @@ Seed and inspect the fake through the Rust handles of `Server` or the `ninot_git
 models; the simulated service's network surface carries only GitHub's own protocol. Each
 fixture operation has both forms: `Server::add_fault` and `add_fault`, `add_user` and
 `User::add_token` / `User::add_app_token`, `add_org`, `add_repository`,
-`Repository::add_app_installation` / `add_installation(..., app_id=...)`,
+`Repository::add_installation_with_permissions` / `add_installation(..., app_id=..., permissions=...)`,
 `Repository::add_release` and `ReleaseSeed`, `Server::add_oauth_app`, and `Server::deliveries`.
 
 ## GitHub Apps and OAuth
 
 An App JWT lists its installations (`GET /app/installations`, filtered by the `iss` claim, with
-`since`) and finds one by repository. `GET /installation/repositories` serves an installation
-access token. A user access token, issued by the OAuth flow below or by
-`User::add_app_token`, lists the
+`since`) and finds one by repository. An installation grants the repository permissions it was
+seeded with (`InstallationPermissions`), and its tokens reach only the operations GitHub's App
+permissions data allows for them; a token request may narrow, but not exceed, that grant.
+`GET /installation/repositories` serves an installation access token. A user access token,
+issued by the OAuth flow below or by `User::add_app_token`, lists the
 installations of its app that the user owns, administers or collaborates on
 (`GET /user/installations`, `GET /user/installations/{id}/repositories`); any other token gets `403`.
 
@@ -257,7 +259,7 @@ GitHub CLI leaf commands: 79 / 204 (38.7%).
 
 GraphQL resolvers: 76 / 5577 schema fields (1.4%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
 
-Python bindings: 74 / 84 public methods.
+Python bindings: 74 / 85 public methods.
 
 | Type | Exposed | Total | Missing |
 | --- | ---: | ---: | --- |
@@ -267,7 +269,7 @@ Python bindings: 74 / 84 public methods.
 | Org | 5 | 5 | none |
 | Project | 3 | 3 | none |
 | PullRequest | 8 | 8 | none |
-| Repository | 17 | 24 | `add_actions_cache`, `add_app_installation`, `add_app_installation_with_secrets_permission`, `add_artifact`, `add_installation_with_secrets_permission`, `commit_file_by`, `queue_script_job` |
+| Repository | 17 | 25 | `add_actions_cache`, `add_app_installation`, `add_app_installation_with_secrets_permission`, `add_artifact`, `add_installation_with_permissions`, `add_installation_with_secrets_permission`, `commit_file_by`, `queue_script_job` |
 | Review | 2 | 2 | none |
 | Runner | 2 | 2 | none |
 | Server | 21 | 24 | `hits`, `wait`, `wait_for_deliveries` |

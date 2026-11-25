@@ -8,6 +8,7 @@ import pytest
 
 from ninot_github import (
     FaultRule,
+    InstallationPermissions,
     IssueCommentSeed,
     JobSeed,
     PullRequestSeed,
@@ -292,4 +293,62 @@ def test_app_credentials_installations_and_deliveries_are_seeded_through_models(
     with pytest.raises(urllib.error.HTTPError) as missing:
         urllib.request.urlopen(f"{server.url}/_ninot/faults")
     assert missing.value.code == 404
+    server.stop()
+
+
+_APP_JWT = "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxIn0.signature"
+
+
+def _installation_token(server: Server, installation_id: int) -> str:
+    request = urllib.request.Request(
+        f"{server.url}/app/installations/{installation_id}/access_tokens",
+        data=b"{}",
+        headers={"Authorization": f"Bearer {_APP_JWT}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    token: str = json.loads(urllib.request.urlopen(request).read())["token"]
+    return token
+
+
+def _status(server: Server, token: str, path: str) -> int:
+    request = urllib.request.Request(
+        f"{server.url}{path}", headers={"Authorization": f"token {token}"}
+    )
+    try:
+        status: int = urllib.request.urlopen(request).status
+    except urllib.error.HTTPError as error:
+        return error.code
+    return status
+
+
+def test_installation_permissions_grant_only_what_they_name() -> None:
+    """Test that a typed installation grant allows status and check reads and nothing else."""
+    server = Server()
+    server.add_user("alice")
+    repository = server.add_repository("alice", "tool", default_branch="main")
+    sha = repository.commit_file("main", "a", b"a", "a").sha
+    permissions: InstallationPermissions = {"statuses": "read", "checks": "read"}
+    repository.add_installation(5, permissions=permissions)
+    repository.add_installation(6)
+    granted = _installation_token(server, 5)
+    seeded = _installation_token(server, 6)
+    status = f"/repos/alice/tool/commits/{sha}/status"
+    assert _status(server, granted, status) == 200
+    assert _status(server, granted, f"/repos/alice/tool/commits/{sha}/check-runs") == 200
+    assert _status(server, granted, "/repos/alice/tool/pulls") == 403
+    assert _status(server, seeded, status) == 403
+    server.stop()
+
+
+def test_installation_permissions_reject_unknown_and_conflicting_grants() -> None:
+    """Test that invalid installation grants raise ValueError."""
+    server = Server()
+    server.add_user("alice")
+    repository = server.add_repository("alice", "tool", default_branch="main")
+    with pytest.raises(ValueError, match="unknown field"):
+        repository.add_installation(5, permissions={"status": "read"})  # type: ignore[typeddict-unknown-key]
+    with pytest.raises(ValueError, match="conflicts"):
+        repository.add_installation(5, "write", permissions={"secrets": "read"})
+    with pytest.raises(ValueError, match="write only"):
+        repository.add_installation(5, permissions={"workflows": "read"})
     server.stop()

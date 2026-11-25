@@ -495,3 +495,132 @@ fn a_user_token_lists_the_installations_and_repositories_it_can_access() {
         .unwrap();
     assert_eq!(anonymous.status(), 401);
 }
+
+#[test]
+fn installation_permissions_grant_exactly_the_status_and_check_reads_they_name() {
+    use ninot_github::fixtures::{InstallationPermissions, PermissionLevel};
+
+    let server = Server::start().unwrap();
+    server.add_user("alice");
+    let repository = server
+        .add_repository("alice", "tool", true, None, None, "main")
+        .unwrap();
+    let sha = repository
+        .commit_file("main", std::path::Path::new("a"), b"a", "a")
+        .unwrap()
+        .sha()
+        .to_owned();
+    repository
+        .add_installation_with_permissions(
+            5,
+            None,
+            InstallationPermissions {
+                statuses: Some(PermissionLevel::Read),
+                checks: Some(PermissionLevel::Read),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    repository.add_installation(6).unwrap();
+    let reader = installation_token(&server, 5);
+    let seeded = installation_token(&server, 6);
+    let status = format!("/repos/alice/tool/commits/{sha}/status");
+    let check_runs = format!("/repos/alice/tool/commits/{sha}/check-runs");
+    let get = |token: &str, path: &str| send(&server, token, reqwest::Method::GET, path, None);
+
+    assert_eq!(get(&reader, &status).0, 200);
+    assert_eq!(get(&reader, &check_runs).0, 200);
+    let (code, body) = get(&seeded, &status);
+    assert_eq!(
+        (code, &body["message"]),
+        (403, &json!("Resource not accessible by integration"))
+    );
+    let create_check = send(
+        &server,
+        &reader,
+        reqwest::Method::POST,
+        "/repos/alice/tool/check-runs",
+        Some(json!({"name": "ci", "head_sha": sha})),
+    );
+    assert_eq!(create_check.0, 403);
+    // Pull requests are not in the grant.
+    assert_eq!(get(&reader, "/repos/alice/tool/pulls").0, 403);
+
+    let (_, installation) = get(APP_JWT, "/repos/alice/tool/installation");
+    assert_eq!(
+        installation["permissions"],
+        json!({"checks": "read", "metadata": "read", "statuses": "read"})
+    );
+}
+
+#[test]
+fn an_access_token_request_narrows_but_cannot_exceed_the_installation_permissions() {
+    use ninot_github::fixtures::{InstallationPermissions, PermissionLevel};
+
+    let server = Server::start().unwrap();
+    server.add_user("alice");
+    let repository = server
+        .add_repository("alice", "tool", true, None, None, "main")
+        .unwrap();
+    repository
+        .add_installation_with_permissions(
+            5,
+            None,
+            InstallationPermissions {
+                statuses: Some(PermissionLevel::Read),
+                pull_requests: Some(PermissionLevel::Write),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let mint = |permissions: serde_json::Value| {
+        send(
+            &server,
+            APP_JWT,
+            reqwest::Method::POST,
+            "/app/installations/5/access_tokens",
+            Some(json!({ "permissions": permissions })),
+        )
+    };
+    assert_eq!(mint(json!({"statuses": "write"})).0, 422);
+    assert_eq!(mint(json!({"actions": "read"})).0, 422);
+    let (code, minted) = mint(json!({"statuses": "read"}));
+    assert_eq!(code, 201);
+    assert_eq!(
+        minted["permissions"],
+        json!({"metadata": "read", "statuses": "read"})
+    );
+    let token = minted["token"].as_str().unwrap();
+    assert_eq!(
+        send(
+            &server,
+            token,
+            reqwest::Method::GET,
+            "/repos/alice/tool/pulls",
+            None
+        )
+        .0,
+        403
+    );
+}
+
+#[test]
+fn a_read_only_workflows_permission_is_rejected() {
+    use ninot_github::fixtures::{InstallationPermissions, PermissionLevel};
+
+    let server = Server::start().unwrap();
+    server.add_user("alice");
+    let error = server
+        .add_repository("alice", "tool", true, None, None, "main")
+        .unwrap()
+        .add_installation_with_permissions(
+            5,
+            None,
+            InstallationPermissions {
+                workflows: Some(PermissionLevel::Read),
+                ..Default::default()
+            },
+        )
+        .unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+}

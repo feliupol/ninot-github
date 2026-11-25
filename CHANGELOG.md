@@ -9,6 +9,7 @@ and versions follow the calendar: `<year>.<ISO week>.<n>`.
 
 ### Added
 
+- `Repository::add_installation_with_permissions` and `add_installation(permissions=...)` in Python seed an installation with typed repository permissions (`InstallationPermissions`), such as `statuses` and `checks` read; an access token request may narrow them.
 - `Repository::add_release` seeds releases with assets, `Server::add_oauth_app` and `User::add_app_token` register GitHub App credentials, and the Python `Server` exposes `deliveries`, `add_oauth_app`, `User.add_app_token` and `add_installation(app_id=...)`.
 - GitHub App user access tokens and `GET /user/installations`, `GET /user/installations/{installation_id}/repositories`.
 - `GET /app/installations` and `GET /installation/repositories`.
@@ -16,6 +17,10 @@ and versions follow the calendar: `<year>.<ISO week>.<n>`.
 - GraphQL `addProjectV2ItemById`; `last:` pages report `hasPreviousPage` and take the final items.
 - Fault rules that answer with a chosen status, headers and body.
 - `Repository::add_release` and `add_release` in Python to seed releases.
+
+### Changed
+
+- An installation access token request that names `permissions` gets only those permissions, plus `metadata` read, instead of the installation's whole grant with the named ones changed; naming a permission the installation lacks answers `422`.
 
 ## [2026.45.0] - 2026-11-05
 

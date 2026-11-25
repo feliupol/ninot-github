@@ -8,6 +8,7 @@ mod checks;
 mod comment;
 mod gist;
 mod hook;
+mod installation;
 mod issue;
 mod issue_event;
 mod key;
@@ -32,6 +33,7 @@ pub use checks::{
 pub use comment::Comment;
 pub use gist::Gist;
 pub use hook::{Delivery, Hook};
+pub use installation::{InstallationPermissions, PermissionLevel};
 pub use issue::{Issue, IssueState, LinkedBranch, LockReason, StateReason};
 pub use issue_event::{IssueEvent, IssueEventKind, IssueEventLabel};
 pub use key::{InvalidSha, Name, NameMap, Sha, fold};
@@ -154,14 +156,6 @@ impl ActionsSecretsPermission {
         }
     }
 
-    /// The permission GitHub's installation metadata enum names.
-    pub(crate) fn from_api(permission: crate::types::AppPermissionsSecrets) -> Self {
-        match permission {
-            crate::types::AppPermissionsSecrets::Read => Self::Read,
-            crate::types::AppPermissionsSecrets::Write => Self::Write,
-        }
-    }
-
     /// Scopes granted to an installation token for this permission.
     pub fn token_scopes(self) -> &'static [&'static str] {
         match self {
@@ -194,8 +188,8 @@ pub struct Installation {
     pub repository: String,
     /// GitHub App that owns the installation. The default app is 1.
     pub app_id: u64,
-    /// Actions secrets access granted to tokens minted for this installation.
-    pub secrets_permission: Option<ActionsSecretsPermission>,
+    /// Repository permissions granted to tokens minted for this installation.
+    pub permissions: InstallationPermissions,
 }
 
 impl State {
@@ -207,16 +201,26 @@ impl State {
         id: u64,
         secrets_permission: Option<ActionsSecretsPermission>,
     ) {
-        self.insert_installation(owner, repository, id, 1, secrets_permission);
+        let permissions = InstallationPermissions {
+            secrets: secrets_permission.map(PermissionLevel::from),
+            ..InstallationPermissions::SEEDED
+        };
+        self.insert_installation(owner, repository, id, 1, permissions);
     }
 
     /// Seeds an installation of `app_id` on one existing repository.
     pub fn add_app_installation(&mut self, owner: &str, repository: &str, id: u64, app_id: u64) {
-        self.insert_installation(owner, repository, id, app_id, None);
+        self.insert_installation(
+            owner,
+            repository,
+            id,
+            app_id,
+            InstallationPermissions::SEEDED,
+        );
     }
 
-    /// Seeds an installation of `app_id` on one existing repository, with its explicit
-    /// repository Actions secrets permission.
+    /// Seeds an installation of `app_id` on one existing repository with its repository
+    /// permissions.
     ///
     /// # Panics
     ///
@@ -227,7 +231,7 @@ impl State {
         repository: &str,
         id: u64,
         app_id: u64,
-        secrets_permission: Option<ActionsSecretsPermission>,
+        permissions: InstallationPermissions,
     ) {
         assert!(
             self.account(owner)
@@ -242,7 +246,7 @@ impl State {
                 owner: owner.to_owned(),
                 repository: repository.to_owned(),
                 app_id,
-                secrets_permission,
+                permissions,
             },
         );
     }

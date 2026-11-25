@@ -10,6 +10,7 @@ from .models import (
     Delivery,
     FaultRule,
     GitIdentitySeed,
+    InstallationPermissions,
     IssueCommentSeed,
     IssueSeed,
     JobSeed,
@@ -136,6 +137,7 @@ class Repository:
         installation_id: int,
         secrets_permission: Optional[ActionsSecretsPermission] = ...,
         app_id: Optional[int] = ...,
+        permissions: Optional[InstallationPermissions] = ...,
     ) -> None: ...
     def set_actions_public_key(self, seed: ActionsPublicKeySeed) -> None: ...
     def add_actions_secret(self, seed: ActionsSecretSeed) -> ActionsSecret: ...

@@ -37,7 +37,7 @@ pub struct ActionsSecretSeed {
     pub key_id: String,
 }
 
-pub use crate::state::ActionsSecretsPermission;
+pub use crate::state::{ActionsSecretsPermission, InstallationPermissions, PermissionLevel};
 
 macro_rules! apply {
     ($target:expr, $seed:expr) => {

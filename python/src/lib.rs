@@ -437,34 +437,45 @@ impl Repository {
     }
 
     /// Seeds the GitHub App installation associated with this repository.
-    #[pyo3(signature = (installation_id, secrets_permission = None, app_id = None))]
+    ///
+    /// `permissions` replaces the default grant; `secrets_permission` sets `secrets` on it.
+    #[pyo3(signature = (installation_id, secrets_permission = None, app_id = None, permissions = None))]
     fn add_installation(
         &self,
+        py: Python<'_>,
         installation_id: u64,
         secrets_permission: Option<&str>,
         app_id: Option<u64>,
+        permissions: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<()> {
-        let permission = match secrets_permission {
+        let secrets = match secrets_permission {
             None => None,
-            Some("read") => Some(fixtures::ActionsSecretsPermission::Read),
-            Some("write") => Some(fixtures::ActionsSecretsPermission::Write),
+            Some("read") => Some(fixtures::PermissionLevel::Read),
+            Some("write") => Some(fixtures::PermissionLevel::Write),
             Some(other) => {
                 return Err(PyValueError::new_err(format!(
                     "unknown Actions secrets permission {other:?}; expected 'read' or 'write'"
                 )));
             }
         };
-        match app_id {
-            Some(app_id) => self.inner.add_app_installation_with_secrets_permission(
-                installation_id,
-                app_id,
-                permission,
-            ),
-            None => self
-                .inner
-                .add_installation_with_secrets_permission(installation_id, permission),
+        let mut granted = match permissions {
+            None => fixtures::InstallationPermissions::SEEDED,
+            Some(permissions) => extract_seed(py, permissions)?,
+        };
+        if let Some(secrets) = secrets {
+            if granted.secrets.is_some_and(|level| level != secrets) {
+                return Err(PyValueError::new_err(
+                    "secrets_permission conflicts with permissions['secrets']",
+                ));
+            }
+            granted.secrets = Some(secrets);
         }
-        .map_err(|error| PyRuntimeError::new_err(error.to_string()))
+        self.inner
+            .add_installation_with_permissions(installation_id, app_id, granted)
+            .map_err(|error| match error.kind() {
+                std::io::ErrorKind::InvalidInput => PyValueError::new_err(error.to_string()),
+                _ => PyRuntimeError::new_err(error.to_string()),
+            })
     }
 
     /// Seeds the public key used for repository Actions secrets.

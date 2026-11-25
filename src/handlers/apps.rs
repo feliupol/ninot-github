@@ -7,8 +7,7 @@ use crate::api::{
     ApiRequest, ApiResponse, ApiResult, Caller, INSTALLATION_SCOPE, PERMISSION_SCOPE,
 };
 use crate::operation::ops;
-use crate::permissions::Access;
-use crate::state::{ActionsSecretsPermission, Installation, Permission, State, lock};
+use crate::state::{Installation, InstallationPermissions, Permission, State, lock};
 use crate::types;
 
 fn app_slug(app_id: u64) -> String {
@@ -16,77 +15,6 @@ fn app_slug(app_id: u64) -> String {
         "ninot-test".to_owned()
     } else {
         format!("app-{app_id}")
-    }
-}
-
-/// Repository permissions of every seeded installation besides Actions secrets, as
-/// [`app_permissions`] shows them.
-const GRANTED: [(&str, Access); 5] = [
-    ("checks", Access::Write),
-    ("contents", Access::Write),
-    ("issues", Access::Write),
-    ("metadata", Access::Read),
-    ("pull_requests", Access::Write),
-];
-
-fn app_permissions(secrets: Option<ActionsSecretsPermission>) -> types::AppPermissions {
-    types::AppPermissions {
-        actions: None,
-        administration: None,
-        artifact_metadata: None,
-        attestations: None,
-        checks: Some(types::AppPermissionsChecks::Write),
-        code_quality: None,
-        codespaces: None,
-        contents: Some(types::AppPermissionsContents::Write),
-        custom_properties_for_organizations: None,
-        dependabot_secrets: None,
-        deployments: None,
-        discussions: None,
-        email_addresses: None,
-        enterprise_custom_properties_for_organizations: None,
-        environments: None,
-        followers: None,
-        git_ssh_keys: None,
-        gpg_keys: None,
-        interaction_limits: None,
-        issues: Some(types::AppPermissionsIssues::Write),
-        members: None,
-        merge_queues: None,
-        metadata: Some(types::AppPermissionsMetadata::Read),
-        organization_administration: None,
-        organization_announcement_banners: None,
-        organization_copilot_agent_settings: None,
-        organization_copilot_seat_management: None,
-        organization_custom_org_roles: None,
-        organization_custom_properties: None,
-        organization_custom_roles: None,
-        organization_events: None,
-        organization_external_properties_for_repos: None,
-        organization_hooks: None,
-        organization_packages: None,
-        organization_personal_access_token_requests: None,
-        organization_personal_access_tokens: None,
-        organization_plan: None,
-        organization_projects: None,
-        organization_secrets: None,
-        organization_self_hosted_runners: None,
-        organization_user_blocking: None,
-        packages: None,
-        pages: None,
-        profile: None,
-        pull_requests: Some(types::AppPermissionsPullRequests::Write),
-        repository_custom_properties: None,
-        repository_hooks: None,
-        repository_projects: None,
-        secret_scanning_alerts: None,
-        secrets: secrets.map(ActionsSecretsPermission::as_api),
-        security_events: None,
-        single_file: None,
-        starring: None,
-        statuses: None,
-        vulnerability_alerts: None,
-        workflows: None,
     }
 }
 
@@ -115,7 +43,7 @@ pub(super) fn installation_model(
         has_multiple_single_files: Some(false),
         html_url: urls.html,
         id: crate::render::id(installation.id),
-        permissions: app_permissions(installation.secrets_permission),
+        permissions: installation.permissions.as_api(),
         repositories_url: request.urls().api("/installation/repositories"),
         repository_selection: types::InstallationRepositorySelection::Selected,
         single_file_name: None,
@@ -191,25 +119,13 @@ impl Handler for ops::AppsCreateInstallationAccessToken {
         if !repository_is_supported {
             return Err(crate::errors::GithubError::RepositoriesExceedGrant.to_response());
         }
-        let requested_secrets = body
-            .permissions
-            .as_ref()
-            .map(|permissions| permissions.secrets.map(ActionsSecretsPermission::from_api));
-        if let Some(Some(requested)) = requested_secrets {
-            let granted = installation.secrets_permission;
-            let within_grant = matches!(
-                (granted, requested),
-                (
-                    Some(ActionsSecretsPermission::Read),
-                    ActionsSecretsPermission::Read
-                ) | (Some(ActionsSecretsPermission::Write), _)
-            );
-            // Source: <https://docs.github.com/en/rest/apps/apps#create-an-installation-access-token-for-an-app>
-            if !within_grant {
-                return Err(crate::errors::GithubError::PermissionsExceedGrant.to_response());
-            }
-        }
-        let effective_secrets = requested_secrets.unwrap_or(installation.secrets_permission);
+        // Source: <https://docs.github.com/en/rest/apps/apps#create-an-installation-access-token-for-an-app>
+        let effective = match &body.permissions {
+            None => installation.permissions,
+            Some(requested) => InstallationPermissions::from_api(requested)
+                .filter(|requested| requested.within(&installation.permissions))
+                .ok_or_else(|| crate::errors::GithubError::PermissionsExceedGrant.to_response())?,
+        };
         let repository_response = crate::render::repository_for_pull(
             request,
             account,
@@ -223,13 +139,8 @@ impl Handler for ops::AppsCreateInstallationAccessToken {
             installation.owner, installation.repository
         );
         let app_scope = format!("github-app:{}", installation.app_id);
-        let secrets = effective_secrets.map(|secrets| match secrets {
-            ActionsSecretsPermission::Read => ("secrets", Access::Read),
-            ActionsSecretsPermission::Write => ("secrets", Access::Write),
-        });
-        let permission_scopes = GRANTED
-            .into_iter()
-            .chain(secrets)
+        let permission_scopes = effective
+            .grants()
             .map(|(name, access)| format!("{PERMISSION_SCOPE}{name}:{}", access.as_str()));
         state.tokens.insert(
             token.clone(),
@@ -245,7 +156,7 @@ impl Handler for ops::AppsCreateInstallationAccessToken {
             &types::AppsCreateInstallationAccessTokenResponse(types::InstallationToken {
                 expires_at: "2099-01-01T00:00:00Z".to_owned(),
                 has_multiple_single_files: None,
-                permissions: Some(app_permissions(effective_secrets)),
+                permissions: Some(effective.as_api()),
                 repositories: vec![repository_response],
                 repository_selection: Some(types::InstallationTokenRepositorySelection::Selected),
                 single_file: None,
