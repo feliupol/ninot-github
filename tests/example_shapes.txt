@@ -1,4 +1,4 @@
-# Where the fake's responses differ from the spec's examples; `cargo xtask example-shapes update` rewrites it.
+# Where the fake's responses differ from the spec's examples; generated, do not edit by hand.
 actions/create-self-hosted-runner-group-for-org 201 always-omitted $.hosted_runners_url
 actions/get-artifact 200 always-omitted $.digest
 actions/get-artifact 200 always-omitted $.workflow_run

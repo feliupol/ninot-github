@@ -170,8 +170,7 @@ its parent object and, when that key is absent, returns
 A registered self-hosted runner can take a job queued with
 [`Repository::queue_script_job`](src/server/seed.rs). Registration uses the registration-token
 endpoint, and the runner's own calls are served under `/_services/`. The runner drops the
-port of its `--url`, so it has to reach the fake on port 443. Details, including
-`NINOT_RUNNER_E2E`, are in [docs/actions-runner.md](docs/actions-runner.md).
+port of its `--url`, so it has to reach the fake on port 443.
 [`examples/orgs_and_runners.rs`](examples/orgs_and_runners.rs) creates an organization, a
 team and a runner.
 
@@ -283,33 +282,12 @@ Python bindings: 74 / 84 public methods.
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets --workspace -- -D warnings -A unfulfilled_lint_expectations
-CLIPPY_CONF_DIR=tools/untyped-json cargo clippy -p ninot-github --lib --bins -- \
-  -D clippy::disallowed_types -D clippy::disallowed_macros -D clippy::disallowed_methods \
-  -D unfulfilled_lint_expectations
 cargo test --all-targets --workspace --exclude ninot-github-python
 cargo build --examples
-cargo xtask completion check
 ```
 
-`cargo xtask` is the maintainer alias (`completion check|update`,
-`gh-coverage report|check|update`, `example-shapes report|check|update`). The Python package is tested with
-`maturin develop -m python/Cargo.toml` and `pytest -q python/tests`.
-
-`cargo xtask gh-coverage check` reads what the last `cargo test --test gh_cli` run exercised.
-It fails when that differs from `tests/gh_coverage.txt` (`update` rewrites the file). It also
-fails when an operation in `IMPLEMENTED` is neither answered successfully in a `gh_cli` test nor
-listed in `tests/gh_coverage_exemptions.txt` as `operationId: reason`. An exemption for an
-operation that is exercised, or no longer implemented, fails the check too, so the list only
-shrinks. A new handler therefore needs a `gh_cli` test, or an exemption that says why, for
-example that gh never calls the endpoint.
-
-`cargo xtask example-shapes check` compares the successful JSON responses the last
-`cargo test --all-targets --workspace` run logged (the tests enable the `response-log` feature,
-which writes them under `target/tmp/example-shapes/`) with the examples the spec documents for
-each implemented operation: same keys, JSON types and nesting, and enum values from the schema.
-Optional keys count as missing only when every logged body omits them. It fails when the
-findings differ from `tests/example_shapes.txt`, so the list of mismatches only shrinks; `update`
-rewrites the file and `report` prints them per operation.
+The Python package is tested with `maturin develop -m python/Cargo.toml` and
+`pytest -q python/tests`.
 
 ## Behaviour references
 
@@ -340,83 +318,6 @@ commit or content digest, recorded in a pin file next to it:
 | `spec/schema.docs.graphql` | docs.github.com public GraphQL schema | `spec/GRAPHQL_SOURCE` (SHA-256) |
 | `spec/webhooks/` | octokit/webhooks payload schemas | `spec/webhooks/SOURCE` |
 | `tests/fixtures/octokit/` | octokit/fixtures api.github.com recordings | `tests/fixtures/octokit/SOURCE` |
-| gh CLI version | the installed `gh` | header of `tests/gh_coverage.txt` |
-
-`cargo references update` refreshes all of them. The tool lives in `tools/references`, and does
-not depend on this crate, so it still runs when a spec bump breaks the build. Each upstream
-source is an entry in `tools/references/sources.json`. After the sources, it re-pins the gh
-version when the installed gh differs (running the `gh_cli` tests, then
-`cargo xtask gh-coverage update`), and regenerates `completion.json` and the README status with
-`cargo xtask completion update`. It prints a summary of the pins that moved and the changed
-files (`--summary FILE` also writes it). A failed regeneration, such as a spec change the
-handlers no longer compile against, is listed in the summary and makes it exit 3, with the new
-pins still written. `cargo references check` writes nothing and exits 1 if a pin would move or
-the installed gh differs from the pinned one. It also reports the latest cli/cli release.
-
-No GitHub credentials are needed: the tool uses `git ls-remote`, a tree-only `git fetch` to
-list globbed paths, and raw.githubusercontent.com. An optional `REFERENCES_GITHUB_COM_TOKEN`
-raises the anonymous rate limits and is sent to github.com hosts only. It never reads
-`GITHUB_TOKEN`, which in Forgejo Actions is the forge's token.
-
-`.forgejo/workflows/update-references.yml` runs `cargo references publish` every Tuesday at
-03:40 UTC, and on demand (`workflow_dispatch`, with a `dry_run` input that commits locally and
-prints the summary). When a pin moved, `publish` commits as `forgejo-actions[bot]` with the
-summary, force-pushes `chore/update-references` and opens or updates its pull request to `main`.
-It reads the forge from the standard Actions variables (`GITHUB_API_URL` or
-`GITHUB_SERVER_URL`, `GITHUB_REPOSITORY`, `GITHUB_REF`) and refuses any ref other than `main`.
-A failed regeneration still opens the pull request, then fails the run. It pushes with the
-`REFERENCES_BOT_TOKEN` secret, so CI runs on that pull request; events from the job's own token
-would start no workflow.
-
-To add a reference, add an entry to `tools/references/sources.json`:
-
-- a git source names `repository` (`owner/name` on github.com), `ref` (such as
-  `refs/heads/main`, or a commit to pin by hand), the `files` to copy (paths relative to
-  `from`; `*` matches within one path segment, and `to` renames, with `{1}` for what the first
-  `*` matched), and the `into` directory. `replace` clears that directory first, and
-  `follow_refs` also copies every JSON schema the files reference through `$ref`;
-- a URL source names `url` and the `to` file, and is pinned by its SHA-256;
-- `pin` is the pin file and its template: `{repository}`, `{commit}` and `{from}` for git, `{url}`
-  and `{sha256}` for URLs. A github.com `blob` or `tree` URL at a commit shortens to
-  `<owner>/<repo>@<commit>` in the summary;
-- `forbid` lists case-insensitive patterns that no written file may contain.
-
-The check, the update and the weekly job pick it up without changes. Code generated from a
-reference belongs in `build.rs` or an xtask the tool already runs.
-
-## Untyped JSON
-
-Non-test code in `src/` works with typed data, not with `serde_json::Value`. The second clippy
-command above bans, through `tools/untyped-json/clippy.toml`:
-
-- `disallowed_types`: `serde_json::Value` and `serde_json::Map`
-- `disallowed_macros`: `json!`
-- `disallowed_methods`: `serde_json::from_value`, `serde_json::to_value`, and the `Value`
-  accessors (`get`, `get_mut`, `pointer`, `pointer_mut`, `take`, `as_*`, `is_*`)
-
-It checks only the library and binary, so tests, `xtask/`, `build.rs` and `#[cfg(test)]` code are
-not covered. Clippy does not flag `Value` variants such as `serde_json::Value::Null` or indexing
-like `x["key"]`, so a test in `xtask/tests/untyped_json.rs` (part of `cargo test`) fails on those
-in `src/` files that carry no untyped-JSON `#![expect]` or `#![allow]`. It reads source text: it
-skips modules declared under `#[cfg(test)]` and everything after a file's first `#[cfg(test)]`.
-
-`src/validate.rs` is exempt with a single `#![allow]`: it validates arbitrary JSON against the
-OpenAPI and webhook schemas.
-
-Each module that still uses untyped JSON starts with an `#![expect(..., reason = "untyped JSON;
-remove when this module is typed")]` listing the lints that fire there. To clean a module, remove
-its untyped JSON, then delete the attribute, or the lints it no longer needs; an expectation that
-no longer fires fails the check. An `#![expect]` also covers child modules, so a clean child of an
-expecting parent is not checked until the parent is clean.
-
-Use instead:
-
-- request bodies: a generated request model, through `ApiRequest::json_as`. Add the operation to
-  `REQUEST_OPERATIONS` in `build.rs` to get one.
-- responses: a generated response type (`RESPONSE_OPERATIONS` and `RESPONSE_SCHEMAS` in
-  `build.rs`), sent with `ApiResponse::typed`.
-- webhook payloads: the generated `webhook_types` (`WEBHOOK_TYPED_EVENTS` in `build.rs`).
-- state: the domain records in `src/state/`.
 
 ## License
 

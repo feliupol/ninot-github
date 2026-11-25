@@ -1,4 +1,4 @@
-# What the gh_cli tests exercise; `cargo xtask gh-coverage update` rewrites it.
+# What the gh_cli tests exercise; generated, do not edit by hand.
 # gh version 2.104.0 (2026-11-12)
 command api
 command auth setup-git

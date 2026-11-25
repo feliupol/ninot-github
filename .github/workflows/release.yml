@@ -22,7 +22,8 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      # src/ carries #![expect]s for a stricter lint profile that this job does not enable.
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings -A unfulfilled_lint_expectations
       - run: cargo test --locked --all-features
       - run: cargo package --locked
 

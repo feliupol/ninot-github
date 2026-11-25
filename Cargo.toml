@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "python", "tools/references", "xtask"]
+members = [".", "python"]
 
 [package]
 name = "ninot-github"
@@ -48,7 +48,7 @@ winnow = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [features]
-# Logs successful JSON responses for `cargo xtask example-shapes`; the tests enable it.
+# Logs successful JSON responses to target/tmp/example-shapes; the tests enable it.
 response-log = []
 
 [build-dependencies]

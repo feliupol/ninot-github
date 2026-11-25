@@ -233,7 +233,7 @@ const RESPONSE_OPERATIONS: [&str; 104] = [
 ];
 
 /// Payload schemas from octokit/webhooks, `payload-schemas/api.github.com` of the commit in
-/// `spec/webhooks/SOURCE`. `tools/references/sources.json` pins the aggregate and per-action
+/// `spec/webhooks/SOURCE`. The reference pins fix the aggregate and per-action
 /// schemas of every event this fake delivers, and the schemas they reference. Each event schema
 /// becomes a payload type, such as `PushEvent` or `PullRequestOpened`.
 const WEBHOOK_SCHEMAS: &str = "spec/webhooks";
@@ -273,7 +273,7 @@ const WEBHOOK_ALWAYS_SENT: [(&str, &str, &str); 6] = [
 ];
 
 /// GitHub Apps data from github/docs, `src/github-apps/data/fpt-2022-11-28` of the commit in
-/// `spec/permissions/SOURCE`, pinned by `scripts/update-permissions.sh`.
+/// `spec/permissions/SOURCE`, pinned in that file.
 const PERMISSIONS: &str = "spec/permissions";
 
 /// One operation as the GitHub Apps data lists it.

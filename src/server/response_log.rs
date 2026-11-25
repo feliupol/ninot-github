@@ -1,5 +1,5 @@
 //! Logs every successful JSON response a test binary's fakes serve, for
-//! `cargo xtask example-shapes`, which compares them with the spec's examples.
+//! a comparison with the spec's examples.
 //!
 //! Each process of a test binary writes `<target>/tmp/example-shapes/<binary>.<pid>.jsonl`, one
 //! `{"operation", "status", "body"}` line per response, and removes the logs of earlier builds

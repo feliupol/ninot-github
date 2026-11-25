@@ -4,7 +4,7 @@
 //! `SSL_CERT_FILE`, so it would not trust the fake's certificate authority.
 //!
 //! Each test's `gh` invocations and the fake's hits are logged to [`COVERAGE_LOG`], which
-//! `cargo xtask gh-coverage` turns into a report and a ratchet.
+//! a coverage report and ratchet read.
 #![cfg(unix)]
 
 mod actions;
@@ -113,7 +113,7 @@ fn gh_output_as(
         .expect("cannot run gh; install the GitHub CLI to run these tests")
 }
 
-/// The only place the gh_cli tests start `gh`: logs the invocation for `cargo xtask gh-coverage`
+/// The only place the gh_cli tests start `gh`: logs the invocation for the coverage report
 /// and points `gh` at `server`, running in `config`. Callers add stdin or environment.
 fn gh_command(server: &Server, config: &Path, args: &[&str]) -> Command {
     log_coverage(json!({ "test": test_name(), "gh": args }));

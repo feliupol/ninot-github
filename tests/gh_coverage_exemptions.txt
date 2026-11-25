@@ -1,5 +1,5 @@
 # Implemented REST operations that no gh_cli test answers successfully, one `operationId: reason`
-# per line. `cargo xtask gh-coverage check` fails on an implemented operation that is neither
+# per line. The coverage check fails on an implemented operation that is neither
 # exercised nor listed here, and on a line whose operation is exercised or not implemented.
 # Seeded with the gaps at the time the rule was introduced; shrink it by adding gh_cli tests.
 
