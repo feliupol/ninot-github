@@ -41,16 +41,21 @@ from ninot_github import PullRequestSeed, ReviewSeed, Server, UserSeed
 
 with Server() as server:
     project = server.add_repository("admin", "project")
-    pull = project.add_pull_request(9, PullRequestSeed(
-        draft=False,
-        head={"sha": "0123456789abcdef0123456789abcdef01234567"},
-        base={"ref": "main"},
-    ))
-    pull.add_review(ReviewSeed(
-        state="APPROVED",
-        user=UserSeed(login="reviewer", type="Bot"),
-        submitted_at="2026-01-02T03:04:05Z",
-    ))
+    pull = project.add_pull_request(
+        9,
+        PullRequestSeed(
+            draft=False,
+            head={"sha": "0123456789abcdef0123456789abcdef01234567"},
+            base={"ref": "main"},
+        ),
+    )
+    pull.add_review(
+        ReviewSeed(
+            state="APPROVED",
+            user=UserSeed(login="reviewer", type="Bot"),
+            submitted_at="2026-01-02T03:04:05Z",
+        )
+    )
     server.start_profile()
     # The application under test makes ordinary HTTP requests to server.url.
     profile = server.stop_profile()
@@ -132,12 +137,15 @@ with Server() as server:
     repository = server.add_repository("admin", "project")
     alice = GitIdentitySeed(name="alice", email="alice@example.com", date="2026-01-02T09:00:00Z")
     first = repository.commit_file("feature", "a.txt", b"1", "First", author=alice)
-    pull = repository.add_pull_request(1, PullRequestSeed(
-        draft=True,
-        created_at="2026-01-02T10:00:00Z",
-        head={"ref": "feature", "sha": first.sha},
-        files=[{"filename": "a.txt", "additions": 1}],
-    ))
+    pull = repository.add_pull_request(
+        1,
+        PullRequestSeed(
+            draft=True,
+            created_at="2026-01-02T10:00:00Z",
+            head={"ref": "feature", "sha": first.sha},
+            files=[{"filename": "a.txt", "additions": 1}],
+        ),
+    )
     pull.add_timeline_event(
         TimelineEventSeed(event="ready_for_review", created_at="2026-01-02T11:00:00Z")
     )

@@ -16,6 +16,11 @@ classifiers = ["License :: OSI Approved :: MIT License"]
 ninot_github = "ninot_github.pytest_plugin"
 
 [dependency-groups]
+ci = [
+    "maturin>=1.16.0",
+    "pytest>=8.4.2",
+    "ruff>=0.16.10",
+]
 release = ["setuptools-scm>=8"]
 
 [tool.maturin]
