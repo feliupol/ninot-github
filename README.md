@@ -206,7 +206,7 @@ limits.
 
 ## Status
 
-REST operations: 286 / 1231 (23.2%).
+REST operations: 287 / 1231 (23.3%).
 
 | Tag | Implemented | Total | % |
 | --- | ---: | ---: | ---: |
@@ -248,7 +248,7 @@ REST operations: 286 / 1231 (23.2%).
 | pulls | 27 | 34 | 79.4% |
 | rate-limit | 1 | 1 | 100.0% |
 | reactions | 12 | 15 | 80.0% |
-| repos | 46 | 203 | 22.7% |
+| repos | 47 | 203 | 23.2% |
 | search | 7 | 7 | 100.0% |
 | secret-scanning | 0 | 17 | 0.0% |
 | security-advisories | 0 | 10 | 0.0% |

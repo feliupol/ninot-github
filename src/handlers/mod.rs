@@ -223,6 +223,7 @@ registry![
     ops::ReposGetCombinedStatusForRef,
     ops::ReposListPullRequestsAssociatedWithCommit,
     ops::ReposGetBranch,
+    ops::ReposGetBranchRules,
     ops::ReposGetContent,
     ops::ReposCreateOrUpdateFileContents,
     ops::ReposCompareCommits,

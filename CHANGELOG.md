@@ -9,6 +9,7 @@ and versions follow the calendar: `<year>.<ISO week>.<n>`.
 
 ### Added
 
+- `GET /repos/{owner}/{repo}/rules/branches/{branch}` answers an empty rule list for an existing repository.
 - `Repository::add_installation_with_permissions` and `add_installation(permissions=...)` in Python seed an installation with typed repository permissions (`InstallationPermissions`), such as `statuses` and `checks` read; an access token request may narrow them.
 - `Repository::add_release` seeds releases with assets, `Server::add_oauth_app` and `User::add_app_token` register GitHub App credentials, and the Python `Server` exposes `deliveries`, `add_oauth_app`, `User.add_app_token` and `add_installation(app_id=...)`.
 - GitHub App user access tokens and `GET /user/installations`, `GET /user/installations/{installation_id}/repositories`.

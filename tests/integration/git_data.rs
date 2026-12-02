@@ -120,6 +120,20 @@ fn branches() {
 }
 
 #[test]
+fn branch_rules_are_empty() {
+    let server = Server::start().unwrap();
+    let (_work, _) = pushed(&server);
+    let admin = Api::admin(&server);
+    let rules = admin.get("/repos/admin/tool/rules/branches/main");
+    assert_eq!(rules.status, 200);
+    assert_eq!(rules.body, serde_json::json!([]));
+    assert_eq!(
+        admin.get("/repos/admin/nope/rules/branches/main").status,
+        404
+    );
+}
+
+#[test]
 fn contents_as_json_raw_and_directory() {
     let server = Server::start().unwrap();
     let (_work, _) = pushed(&server);

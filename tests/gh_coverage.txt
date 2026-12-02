@@ -707,6 +707,7 @@ rest repos/delete-webhook
 rest repos/get
 rest repos/get-all-topics
 rest repos/get-branch
+rest repos/get-branch-rules
 rest repos/get-commit
 rest repos/get-content
 rest repos/get-environment

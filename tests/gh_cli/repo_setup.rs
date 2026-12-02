@@ -31,6 +31,24 @@ fn repo_edit_adds_topics() {
 }
 
 #[test]
+fn api_lists_no_branch_rules() {
+    let server = tls_server();
+    let config = TempDir::new();
+    gh(
+        &server,
+        &config.0,
+        &["repo", "create", "admin/tool", "--private"],
+    );
+
+    let rules = gh_json(
+        &server,
+        &config.0,
+        &["api", "repos/admin/tool/rules/branches/main"],
+    );
+    assert_eq!(rules, json!([]));
+}
+
+#[test]
 fn api_sets_actions_permissions() {
     let server = tls_server();
     let config = TempDir::new();

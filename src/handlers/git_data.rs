@@ -319,6 +319,15 @@ impl Handler for ops::ReposGetBranch {
     }
 }
 
+/// Branches have no rulesets, so no rule applies to any of them. The spec
+/// generates no item type for the rule list, so the empty list is untyped.
+impl Handler for ops::ReposGetBranchRules {
+    fn handle(state: &Mutex<State>, request: &ApiRequest) -> ApiResult {
+        locate(state, request)?;
+        Ok(paginate(request, &request.path, Vec::<()>::new()))
+    }
+}
+
 /// The protection of a branch without rules.
 fn unprotected() -> types::BranchProtection {
     types::BranchProtection {
