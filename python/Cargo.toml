@@ -1,6 +1,6 @@
 [package]
 name = "ninot-github-python"
-version = "2026.49.1"
+version = "2026.50.0"
 edition = "2021"
 publish = false
 
