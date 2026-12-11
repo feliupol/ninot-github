@@ -15,6 +15,7 @@ use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use common::TempDir;
@@ -30,6 +31,9 @@ const REPO: &str = "ci";
 const RUNNER: &str = "e2e-runner";
 const IN_NAMESPACE: &str = "NINOT_RUNNER_E2E_IN_NAMESPACE";
 const JOB_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// The official runner's process tree is too large to run several copies at once in CI.
+static RUNNER_E2E_LOCK: Mutex<()> = Mutex::new(());
 
 /// Whether the test is switched on. Without `NINOT_RUNNER_E2E=1` it reports so and passes.
 fn enabled() -> bool {
@@ -91,6 +95,9 @@ fn fetch_tarball() -> PathBuf {
 /// namespace, where the test goes on. Each test gets its own namespace, so tests running in
 /// parallel never compete for port 443.
 fn outer(test: &str) -> bool {
+    let _guard = RUNNER_E2E_LOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     if std::env::var_os(IN_NAMESPACE).is_some() {
         return false;
     }
