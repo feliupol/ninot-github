@@ -75,7 +75,7 @@ fn minimal(request: &ApiRequest, searched: &Searched<'_>) -> types::MinimalRepos
     )
 }
 
-fn timestamp(date: &str) -> chrono::DateTime<chrono::Utc> {
+fn timestamp(date: &str) -> jiff::Timestamp {
     crate::time::parse(date).expect("git dates are ISO 8601")
 }
 

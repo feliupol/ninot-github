@@ -10,7 +10,7 @@
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde_json::Value;
 
 use super::super::Handler;
@@ -266,7 +266,7 @@ fn sort_comments(
     Ok(())
 }
 
-fn timestamp(comment: &types::IssueComment, sort: &str) -> DateTime<Utc> {
+fn timestamp(comment: &types::IssueComment, sort: &str) -> Timestamp {
     if sort == "updated" {
         comment.updated_at
     } else {

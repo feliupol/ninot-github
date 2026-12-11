@@ -6,7 +6,7 @@
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::super::Handler;
 use crate::api::{ApiRequest, ApiResponse, ApiResult, Caller, paginate};
@@ -56,7 +56,7 @@ struct Criteria {
     labels: Vec<String>,
     sort: String,
     ascending: bool,
-    since: Option<DateTime<Utc>>,
+    since: Option<Timestamp>,
     include_pulls: bool,
     type_name: Option<String>,
 }

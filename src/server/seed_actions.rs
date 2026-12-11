@@ -29,7 +29,7 @@ impl Repository {
             size_in_bytes: i64::try_from(bytes.len()).unwrap_or(i64::MAX),
             expired: false,
             created_at: now,
-            expires_at: Some(now + chrono::Duration::days(90)),
+            expires_at: Some(now + jiff::SignedDuration::from_secs(90 * 86_400)),
             updated_at: now,
             zip,
         });

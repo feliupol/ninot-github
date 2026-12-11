@@ -218,7 +218,9 @@ fn pull_request_commits_are_dated_by_their_commit_not_by_edits() {
         let node = &reply["data"]["node"]["commits"]["nodes"][0]["commit"];
         assert_eq!(node["oid"], head, "{reply}");
         assert_eq!(node["parents"]["totalCount"], 1, "{reply}");
-        chrono::DateTime::parse_from_rfc3339(node["committedDate"].as_str().unwrap()).unwrap()
+        jiff::fmt::temporal::DateTimeParser::new()
+            .parse_timestamp(node["committedDate"].as_str().unwrap())
+            .unwrap()
     };
     let read = || {
         query(
@@ -230,12 +232,13 @@ fn pull_request_commits_are_dated_by_their_commit_not_by_edits() {
     let before = commit_date(&read());
     assert_eq!(
         before,
-        chrono::DateTime::parse_from_rfc3339(
-            committed.body["commit"]["committer"]["date"]
-                .as_str()
-                .unwrap()
-        )
-        .unwrap()
+        jiff::fmt::temporal::DateTimeParser::new()
+            .parse_timestamp(
+                committed.body["commit"]["committer"]["date"]
+                    .as_str()
+                    .unwrap()
+            )
+            .unwrap()
     );
 
     std::thread::sleep(std::time::Duration::from_millis(1100));

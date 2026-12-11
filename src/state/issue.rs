@@ -1,6 +1,6 @@
 //! Issues: what GitHub stores about one, with users, labels and milestones held by reference.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::{Comment, IssueEvent, Name};
 
@@ -26,7 +26,7 @@ pub struct Issue {
     /// Why the issue was last closed or reopened. Absent until it is first closed.
     pub state_reason: Option<StateReason>,
     /// When the issue was closed. Absent while it is open.
-    pub closed_at: Option<DateTime<Utc>>,
+    pub closed_at: Option<Timestamp>,
     /// Login of the user who closed the issue. Absent while it is open.
     pub closed_by: Option<Name>,
     /// Names of the attached labels, in the order they were attached.
@@ -40,9 +40,9 @@ pub struct Issue {
     /// Why the conversation is locked, when a reason was given.
     pub lock_reason: Option<LockReason>,
     /// When the issue was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the issue was last changed.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// Comments, oldest first.
     pub comments: Vec<Comment>,
     /// Issue events, oldest first, as `GET .../issues/{number}/events` lists them.

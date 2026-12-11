@@ -16,7 +16,7 @@ use super::types::{
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct AutoMergeRequest {
-    pub enabled_at: chrono::DateTime<chrono::Utc>,
+    pub enabled_at: jiff::Timestamp,
     pub commit_headline: Option<String>,
     pub commit_body: Option<String>,
     pub merge_method: PullRequestMergeMethod,
@@ -115,7 +115,7 @@ pub(super) struct Review {
     pub id: String,
     pub state: PullRequestReviewState,
     pub body: String,
-    pub submitted_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub submitted_at: Option<jiff::Timestamp>,
     pub commit: Commit,
     pub author: Option<Actor>,
     pub author_association: CommentAuthorAssociation,

@@ -1,6 +1,6 @@
 //! The `check_run` event.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::{Ctx, PayloadError, model};
 use crate::types;
@@ -67,7 +67,7 @@ macro_rules! check_run {
     ($payload:ident, $check:expr, $urls:expr, $sender:expr, $now:expr, { $($extra:tt)* }) => {{
         let check: &types::CheckRun = $check;
         let (urls, _): &(RepoUrls, _) = &$urls;
-        let (sender, now): (&wt::User, DateTime<Utc>) = ($sender, $now);
+        let (sender, now): (&wt::User, Timestamp) = ($sender, $now);
         let suite = suite_from_run(check, urls);
         paste_check_run!($payload, {
             app: model::app(check.app.as_ref(), sender, now)?,
@@ -214,7 +214,7 @@ macro_rules! paste_output_struct {
 use paste_output_struct;
 
 /// When `check` completed: its time, or `now` for a completed run without one.
-fn completed_at(check: &types::CheckRun, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+fn completed_at(check: &types::CheckRun, now: Timestamp) -> Option<Timestamp> {
     match check.status {
         types::CheckRunStatus::Completed => Some(check.completed_at.unwrap_or(now)),
         _ => check.completed_at,
@@ -238,7 +238,7 @@ fn deliver<P: serde::Serialize>(
         &types::CheckRun,
         (RepoUrls, wt::Repository),
         &wt::User,
-        DateTime<Utc>,
+        Timestamp,
     ) -> Result<P, PayloadError>,
 ) -> Result<(), PayloadError> {
     if !ctx.wants("check_run") {

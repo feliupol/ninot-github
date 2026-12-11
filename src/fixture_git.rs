@@ -210,9 +210,13 @@ fn contains_symlink(
 fn signature(identity: &Identity<'_>) -> io::Result<gix::actor::Signature> {
     let time = gix::date::parse(identity.date, None)
         .or_else(|_| {
-            chrono::DateTime::parse_from_rfc3339(identity.date).map(|parsed| {
-                gix::date::Time::new(parsed.timestamp(), parsed.offset().local_minus_utc())
-            })
+            let parser = jiff::fmt::temporal::DateTimeParser::new();
+            let timestamp = parser.parse_timestamp(identity.date)?;
+            let offset = parser.parse_pieces(identity.date)?.offset();
+            Ok::<_, jiff::Error>(gix::date::Time::new(
+                timestamp.as_second(),
+                offset.map_or(0, |value| value.to_numeric_offset().seconds()),
+            ))
         })
         .map_err(|error| io::Error::other(error.to_string()))?;
     Ok(gix::actor::Signature {

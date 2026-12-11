@@ -22,7 +22,7 @@ name = "ninot-github"
 path = "src/main.rs"
 
 [dependencies]
-chrono = { version = "0.4", default-features = false, features = ["serde", "std"] }
+jiff = { version = "0.2", features = ["serde"] }
 async-graphql = { version = "7.2", default-features = false, features = ["dynamic-schema"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 base64 = "0.22"

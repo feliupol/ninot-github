@@ -1,6 +1,6 @@
 //! Command-line entry point for the GitHub fake.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -20,6 +20,9 @@ enum Command {
         /// Local port; a free one when 0.
         #[arg(long, default_value_t = 0)]
         port: u16,
+        /// Address to listen on. Defaults to loopback for local use.
+        #[arg(long, default_value = "127.0.0.1")]
+        host: IpAddr,
         /// Serves HTTPS with a certificate from a fresh local certificate authority.
         #[arg(long)]
         tls: bool,
@@ -39,9 +42,10 @@ fn main() -> ExitCode {
         }
         Command::Serve {
             port,
+            host,
             tls,
             deny_private_webhook_targets,
-        } => serve(port, tls, deny_private_webhook_targets),
+        } => serve(port, host, tls, deny_private_webhook_targets),
     }
 }
 
@@ -65,11 +69,11 @@ fn operations_report() -> String {
     report
 }
 
-fn serve(port: u16, tls: bool, deny_private_webhook_targets: bool) -> ExitCode {
+fn serve(port: u16, host: IpAddr, tls: bool, deny_private_webhook_targets: bool) -> ExitCode {
     use ninot_github::TargetPolicy;
 
     let options = ninot_github::server::Options {
-        address: SocketAddr::from(([127, 0, 0, 1], port)),
+        address: SocketAddr::new(host, port),
         validate_responses: false,
         tls,
         webhook_targets: if deny_private_webhook_targets {

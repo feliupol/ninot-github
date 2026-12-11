@@ -1,6 +1,6 @@
 //! What a user keeps on their own profile: public details, SSH keys and followers.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 /// Profile fields a user changes with `PATCH /user`.
 /// Source: <https://docs.github.com/en/rest/users/users#update-the-authenticated-user>
@@ -24,5 +24,5 @@ pub struct SshKey {
     pub title: String,
     /// The key as `<type> <base64>`, without a trailing comment.
     pub key: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::types;
@@ -96,8 +96,8 @@ impl Default for ActionsPermissions {
 pub struct Environment {
     pub id: u64,
     pub name: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
     /// Id of the required reviewers rule, kept while the environment has reviewers.
     pub reviewers_rule_id: u64,
     /// Ids of the user reviewers.
@@ -120,8 +120,8 @@ pub struct Environment {
 pub struct ActionsVariable {
     pub name: String,
     pub value: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// Which organization repositories may use an Actions secret or variable.
@@ -141,8 +141,8 @@ pub struct OrgActionsSecret {
     pub key_id: String,
     pub visibility: ActionsVisibility,
     pub selected_repository_ids: Vec<u64>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// An organization Actions variable. The name is stored uppercase.
@@ -152,8 +152,8 @@ pub struct OrgActionsVariable {
     pub value: String,
     pub visibility: ActionsVisibility,
     pub selected_repository_ids: Vec<u64>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// A name pattern that a branch or tag must match to deploy to an environment.
@@ -170,8 +170,8 @@ pub struct EnvironmentSecret {
     pub name: String,
     pub encrypted_value: String,
     pub key_id: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// A repository ruleset as created or last updated.
@@ -184,6 +184,6 @@ pub struct Ruleset {
     pub bypass_actors: Vec<types::RepositoryRulesetBypassActor>,
     pub conditions: Option<types::RepositoryRulesetConditions>,
     pub rules: Vec<types::RepositoryRule>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }

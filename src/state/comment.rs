@@ -1,6 +1,6 @@
 //! Comments on an issue or pull request conversation.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::Name;
 
@@ -17,7 +17,7 @@ pub struct Comment {
     /// Markdown text.
     pub body: String,
     /// When the comment was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the comment was last edited.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }

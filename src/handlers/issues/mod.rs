@@ -25,7 +25,7 @@ pub(crate) use lists::{for_repository, next_subject_number};
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde_json::Value;
 
 use crate::api::{ApiRequest, ApiResponse};
@@ -414,7 +414,7 @@ fn mentions(issue: &types::Issue, login: &str) -> bool {
     false
 }
 
-fn parse_timestamp(value: &str, resource: &str, field: &str) -> Result<DateTime<Utc>, ApiResponse> {
+fn parse_timestamp(value: &str, resource: &str, field: &str) -> Result<Timestamp, ApiResponse> {
     crate::time::parse(value)
         .map_err(|_| ApiResponse::validation_failed(resource, field, "invalid"))
 }

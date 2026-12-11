@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::Name;
 
@@ -79,7 +79,7 @@ pub struct Reaction {
     /// Login of the user who reacted.
     pub user: Name,
     pub content: ReactionContent,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Every reaction, by subject, oldest first.
@@ -158,7 +158,7 @@ mod tests {
                     id,
                     user: Name::new(user),
                     content,
-                    created_at: DateTime::UNIX_EPOCH,
+                    created_at: Timestamp::UNIX_EPOCH,
                 },
             );
         }

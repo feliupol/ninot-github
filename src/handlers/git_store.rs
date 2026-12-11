@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
 use gix::objs::tree::EntryKind;
+use jiff::Timestamp;
 
 use super::repos::{Found, find_repo};
 use crate::api::{ApiRequest, ApiResponse, Caller};
@@ -144,7 +144,7 @@ pub(crate) struct Person {
     /// Git email address.
     pub email: String,
     /// Instant the person authored or committed, in UTC.
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
 }
 
 impl Person {
@@ -152,8 +152,8 @@ impl Person {
     pub(crate) fn named(
         name: &str,
         email: &str,
-        date: Option<DateTime<Utc>>,
-        now: DateTime<Utc>,
+        date: Option<Timestamp>,
+        now: Timestamp,
     ) -> Result<Self, ApiResponse> {
         if name.trim().is_empty() || email.trim().is_empty() {
             return Err(ApiResponse::validation_failed(
@@ -174,7 +174,7 @@ impl Person {
     }
 
     /// The authenticated user as GitHub uses them when a request omits author or tagger.
-    pub(crate) fn from_account(account: &Account, now: DateTime<Utc>) -> Self {
+    pub(crate) fn from_account(account: &Account, now: Timestamp) -> Self {
         Self {
             name: account
                 .name
@@ -190,7 +190,7 @@ impl Person {
         gix::actor::Signature {
             name: self.name.as_str().into(),
             email: self.email.as_str().into(),
-            time: gix::date::Time::new(self.at.timestamp(), 0),
+            time: gix::date::Time::new(self.at.as_second(), 0),
         }
     }
 }

@@ -5,7 +5,7 @@
     reason = "untyped JSON; remove when this module is typed"
 )]
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use url::Url;
 
 use crate::api::ApiRequest;
@@ -37,7 +37,7 @@ pub fn web_host(web_url: &str) -> String {
 
 /// Parses a timestamp the fake recorded, such as `2026-09-29T20:38:27Z`, or one git reported
 /// with an offset.
-pub fn timestamp(text: &str) -> DateTime<Utc> {
+pub fn timestamp(text: &str) -> Timestamp {
     crate::time::parse(text).unwrap_or_else(|error| panic!("invalid timestamp {text}: {error}"))
 }
 

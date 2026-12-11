@@ -1,6 +1,6 @@
 //! Actions workflow runs and their jobs.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::types::{JobConclusion, JobStatus, JobStepsItem};
 
@@ -34,11 +34,11 @@ pub struct WorkflowRunRecord {
     /// Browser URL a fixture set; derived from the repository otherwise.
     pub html_url: Option<String>,
     /// When the run was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the run last changed.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// When the current attempt started; absent while it is queued again.
-    pub run_started_at: Option<DateTime<Utc>>,
+    pub run_started_at: Option<Timestamp>,
 }
 
 /// A job of a workflow run. Its branch, commit and workflow name are its run's.
@@ -65,11 +65,11 @@ pub struct JobRecord {
     /// Steps, in order.
     pub steps: Vec<JobStepsItem>,
     /// When the job was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the job started.
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
     /// When the job completed.
-    pub completed_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<Timestamp>,
 }
 
 /// A workflow file on the default branch, or one synthesized for a seeded run.
@@ -88,9 +88,9 @@ pub struct WorkflowRecord {
     /// Workflow YAML. Empty for a workflow synthesized from a run.
     pub content: String,
     /// When the workflow was first recorded.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the workflow last changed.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// An Actions artifact attached to one workflow run. `zip` is the archive `download` serves.
@@ -107,11 +107,11 @@ pub struct ArtifactRecord {
     /// Whether the artifact is past its expiry.
     pub expired: bool,
     /// When the artifact was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the artifact expires.
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     /// When the artifact last changed.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// Zip archive whose single entry is named `name`.
     pub zip: Vec<u8>,
 }
@@ -130,9 +130,9 @@ pub struct CacheRecord {
     /// Size in bytes.
     pub size_in_bytes: i64,
     /// When the cache was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the cache was last accessed.
-    pub last_accessed_at: DateTime<Utc>,
+    pub last_accessed_at: Timestamp,
 }
 
 /// A previous attempt of a workflow run, kept so reruns can still be read.

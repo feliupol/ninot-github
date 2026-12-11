@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use ninot_common::git;
 
 use super::repos::Found;
@@ -77,7 +77,7 @@ pub(crate) fn integration(
     request: &ApiRequest,
     account: &Account,
     app_id: i64,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> types::NullableIntegration {
     let slug = if app_id == 1 {
         "ninot-test".to_owned()
@@ -415,7 +415,7 @@ fn first_parent(repo: &Repo, sha: &str) -> Option<String> {
     git::commit(git_dir, sha).ok()?.parents.into_iter().next()
 }
 
-fn simple_commit(repo: &Repo, sha: &str, fallback: DateTime<Utc>) -> types::SimpleCommit {
+fn simple_commit(repo: &Repo, sha: &str, fallback: Timestamp) -> types::SimpleCommit {
     if let Some(git_dir) = repo.git_dir.as_deref()
         && let Ok(commit) = git::commit(git_dir, sha)
     {
@@ -459,7 +459,7 @@ fn dotted_email(email: &str) -> bool {
     !local.is_empty() && domain.contains('.') && !domain.starts_with('.') && !domain.ends_with('.')
 }
 
-fn git_time(text: &str, fallback: DateTime<Utc>) -> DateTime<Utc> {
+fn git_time(text: &str, fallback: Timestamp) -> Timestamp {
     crate::time::parse(text).unwrap_or(fallback)
 }
 
@@ -484,11 +484,11 @@ fn latest_of(runs: Vec<&CheckRunRecord>) -> Vec<&CheckRunRecord> {
     best.into_values().collect()
 }
 
-fn recency(run: &CheckRunRecord) -> (DateTime<Utc>, i64) {
+fn recency(run: &CheckRunRecord) -> (Timestamp, i64) {
     (
         run.completed_at
             .or(run.started_at)
-            .unwrap_or(DateTime::UNIX_EPOCH),
+            .unwrap_or(Timestamp::UNIX_EPOCH),
         run.id,
     )
 }

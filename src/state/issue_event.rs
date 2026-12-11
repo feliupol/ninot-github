@@ -1,6 +1,6 @@
 //! Stored issue events served by the issue-event REST endpoints.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 /// One issue event GitHub lists on an issue or a repository.
 #[derive(Clone, Debug)]
@@ -12,7 +12,7 @@ pub struct IssueEvent {
     /// Login of the account that did it.
     pub actor: String,
     /// When it happened.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// The merge commit of `merged`, or the new head of `head_ref_force_pushed`.
     pub commit_id: Option<String>,
     /// Login of the user asked to review, for review-request events.
@@ -101,12 +101,7 @@ impl IssueEventKind {
 
 impl IssueEvent {
     /// An event with no type-specific payload.
-    pub(crate) fn new(
-        id: u64,
-        kind: IssueEventKind,
-        actor: String,
-        created_at: DateTime<Utc>,
-    ) -> Self {
+    pub(crate) fn new(id: u64, kind: IssueEventKind, actor: String, created_at: Timestamp) -> Self {
         Self {
             id,
             kind,

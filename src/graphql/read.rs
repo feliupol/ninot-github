@@ -8,7 +8,7 @@
 )]
 
 use async_graphql::Error;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::objects::{Milestone, StatusContext};
 use super::types::{
@@ -33,7 +33,7 @@ pub(super) fn repo_times(repo: &Repo) -> (String, String, Option<String>) {
 }
 
 /// When a repository was last pushed to, or created if never.
-pub(super) fn repo_pushed_or_created(repo: &Repo) -> DateTime<Utc> {
+pub(super) fn repo_pushed_or_created(repo: &Repo) -> Timestamp {
     repo.pushed_at.unwrap_or(repo.created_at)
 }
 

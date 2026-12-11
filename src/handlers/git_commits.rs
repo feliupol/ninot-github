@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::Handler;
 use super::git_store::{
@@ -56,8 +56,8 @@ fn render_git_commit(
 fn signature_from_request(
     name: &str,
     email: &str,
-    date: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
+    date: Option<Timestamp>,
+    now: Timestamp,
 ) -> Result<gix::actor::Signature, ApiResponse> {
     Ok(Person::named(name, email, date, now)?.signature())
 }

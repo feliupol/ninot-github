@@ -41,8 +41,22 @@ let body = reqwest::blocking::Client::new()
 assert_eq!(body, "hello\n");
 ```
 
-From another process, `ninot-github serve [--port PORT] [--tls]` prints the URL, an admin
-token and, with `--tls`, the CA certificate path.
+From another process, run `ninot-github serve [--host IP] [--port PORT] [--tls]`,
+which prints the URL, an admin token, and the CA certificate path when TLS is enabled.
+
+The server listens on loopback by default. To expose it from a container, set
+an explicit bind address:
+
+```sh
+docker build -t ninot-github .
+docker run --rm --name ninot-github -p 127.0.0.1:8482:8482 ninot-github
+docker logs ninot-github # prints the URL, admin token, and local CA path
+```
+
+The included Dockerfile builds the pinned Rust source into a small Debian
+runtime image and starts HTTPS on port 8482. The generated CA path is inside
+the container; copy it out with `docker cp` to trust it from another container
+or the host.
 
 ## Object model
 

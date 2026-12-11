@@ -2,7 +2,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use chrono::{DateTime, SecondsFormat, Utc};
+use jiff::Timestamp;
 
 /// Current UTC time as GitHub formats it, such as `2026-09-29T20:38:27Z`.
 pub fn now() -> String {
@@ -10,19 +10,19 @@ pub fn now() -> String {
 }
 
 /// Current UTC time to the second, the instant [`now`] formats.
-pub(crate) fn now_utc() -> DateTime<Utc> {
+pub(crate) fn now_utc() -> Timestamp {
     let seconds = i64::try_from(unix_now()).expect("the clock fits in i64");
-    DateTime::from_timestamp(seconds, 0).expect("the clock is in chrono's range")
+    Timestamp::new(seconds, 0).expect("the clock is in timestamp range")
 }
 
 /// Parses an RFC 3339 timestamp, such as `2026-09-29T20:38:27Z` or one with an offset, into UTC.
-pub(crate) fn parse(text: &str) -> chrono::ParseResult<DateTime<Utc>> {
-    DateTime::parse_from_rfc3339(text).map(|time| time.with_timezone(&Utc))
+pub(crate) fn parse(text: &str) -> Result<Timestamp, jiff::Error> {
+    text.parse()
 }
 
 /// `time` as GitHub formats it, to the second.
-pub(crate) fn format(time: &DateTime<Utc>) -> String {
-    time.to_rfc3339_opts(SecondsFormat::Secs, true)
+pub(crate) fn format(time: &Timestamp) -> String {
+    format!("{time:.0}")
 }
 
 /// Seconds since the Unix epoch.
@@ -51,15 +51,18 @@ mod tests {
     #[test]
     fn now_utc_is_whole_seconds_like_now() {
         let now = now_utc();
-        assert_eq!(now.timestamp_subsec_nanos(), 0);
-        assert_eq!(parse(&format_timestamp(now.timestamp() as u64)), Ok(now));
+        assert_eq!(now.subsec_nanosecond(), 0);
+        assert_eq!(
+            parse(&format_timestamp(now.as_second() as u64)).unwrap(),
+            now
+        );
     }
 
     #[test]
     fn parses_offsets_into_utc() {
         assert_eq!(
-            parse("2026-09-29T22:38:27+02:00").map(|time| time.timestamp()),
-            Ok(1_790_714_307)
+            parse("2026-09-29T22:38:27+02:00").unwrap().as_second(),
+            1_790_714_307
         );
         assert!(parse("yesterday").is_err());
     }

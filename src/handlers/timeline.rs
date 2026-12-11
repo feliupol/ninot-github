@@ -14,7 +14,7 @@ use std::io;
 use std::path::Path;
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use ninot_common::git;
 use serde_json::Value;
 
@@ -70,7 +70,7 @@ pub(crate) fn record_head_update(
     git_dir: &Path,
     pull: &mut PullRequest,
     new_sha: &str,
-    at: DateTime<Utc>,
+    at: Timestamp,
     actor: types::SimpleUser,
     event_id: u64,
 ) -> io::Result<()> {
@@ -142,7 +142,7 @@ pub(crate) fn branch_moved(
     name: &str,
     branch: &str,
     new_sha: &str,
-    at: DateTime<Utc>,
+    at: Timestamp,
     actor: &types::SimpleUser,
 ) -> io::Result<Vec<MovedPull>> {
     let numbers = state
@@ -413,7 +413,7 @@ fn pull_timeline(
     };
     // Ordered by time; within one second, commits first in git order, then everything else by
     // id, which the fake hands out in the order things happen.
-    let mut rows: Vec<(DateTime<Utc>, i64, Value)> = Vec::new();
+    let mut rows: Vec<(Timestamp, i64, Value)> = Vec::new();
     for (index, commit) in pull_commits(repo.git_dir.as_deref(), data)?
         .iter()
         .enumerate()

@@ -2,7 +2,7 @@
 
 use std::io;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::api::ApiRequest;
@@ -2067,12 +2067,12 @@ where
         .map_err(|error| invalid_seed(format!("invalid {kind} '{value}': {error}")))
 }
 
-pub(crate) fn parse_timestamp(value: &str, kind: &str) -> io::Result<DateTime<Utc>> {
+pub(crate) fn parse_timestamp(value: &str, kind: &str) -> io::Result<Timestamp> {
     crate::time::parse(value)
         .map_err(|error| invalid_seed(format!("invalid {kind} timestamp '{value}': {error}")))
 }
 
-fn apply_time(seed: SeedField<String>, target: &mut DateTime<Utc>, kind: &str) -> io::Result<()> {
+fn apply_time(seed: SeedField<String>, target: &mut Timestamp, kind: &str) -> io::Result<()> {
     if let SeedField::Present(value) = seed {
         *target = parse_timestamp(&value, kind)?;
     }

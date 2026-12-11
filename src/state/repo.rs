@@ -4,7 +4,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -27,9 +27,9 @@ pub struct Repo {
     /// Primary language reported by repository metadata.
     pub language: Option<String>,
     pub default_branch: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub pushed_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+    pub pushed_at: Option<Timestamp>,
     /// Bare git repository, named after the id so renames and transfers leave it in place.
     pub git_dir: Option<PathBuf>,
     /// Upstream repository anchoring this repository's fork network.
@@ -94,9 +94,9 @@ pub struct CheckSuiteRecord {
     /// `head_sha` as recorded when the suite was created.
     pub after: String,
     /// When the suite was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the suite or one of its runs last changed.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// Rerequest forces queued with no conclusion until a run in the suite changes.
     pub rerequested: bool,
 }
@@ -117,7 +117,7 @@ pub struct LabelRecord {
     /// Whether GitHub created the label with the repository.
     pub default: bool,
     /// When the label was archived. Absent while it is not.
-    pub archived_at: Option<DateTime<Utc>>,
+    pub archived_at: Option<Timestamp>,
     /// Login of the user who archived the label.
     pub archived_by: Option<String>,
 }
@@ -158,9 +158,9 @@ pub struct StoredActionsSecret {
     /// Public-key identifier used to encrypt the ciphertext.
     pub key_id: String,
     /// First creation timestamp.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// Most recent update timestamp.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// A pull request and its associated review/comment collections.
@@ -179,7 +179,7 @@ pub struct PullRequest {
     /// Explicit review decision when seeded; otherwise derived from current reviews.
     pub review_decision: Option<ReviewDecision>,
     /// Timestamp used by the GraphQL `autoMergeRequest` projection.
-    pub auto_merge_enabled_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub auto_merge_enabled_at: Option<jiff::Timestamp>,
     /// Timeline events recording who changed the pull request and when, oldest first.
     /// Reviews, comments and commits are timeline events too, derived from their own lists.
     pub events: Vec<TimelineEvent>,
@@ -187,7 +187,7 @@ pub struct PullRequest {
     /// in [`Self::events`].
     pub issue_events: Vec<IssueEvent>,
     /// When each commit first reached the head branch, by sha; orders `committed` events.
-    pub pushed_at: BTreeMap<super::Sha, DateTime<Utc>>,
+    pub pushed_at: BTreeMap<super::Sha, Timestamp>,
     /// Files a fixture seeded for `GET /pulls/{number}/files`; without them the files come from
     /// git.
     pub seeded_files: Option<Vec<crate::types::DiffEntry>>,
@@ -283,7 +283,7 @@ pub struct TimelineEvent {
     /// Login of the account that did it.
     pub actor: String,
     /// When it happened.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// The merge commit of `merged`, or the new head of `head_ref_force_pushed`.
     pub commit_id: Option<String>,
     /// Login of the user asked to review, for review-request events.
@@ -305,7 +305,7 @@ pub struct NewTimelineEvent {
     /// Who did it.
     pub actor: crate::types::SimpleUser,
     /// When it happened.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// The merge commit of `merged`, or the new head of `head_ref_force_pushed`.
     pub commit_id: Option<String>,
     /// The user asked to review, for review-request events.
@@ -473,13 +473,13 @@ pub struct Milestone {
     /// User who created the milestone.
     pub creator: crate::types::NullableSimpleUser,
     /// When the milestone was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the milestone was last updated.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// When the milestone was closed. Absent while it is open.
-    pub closed_at: Option<DateTime<Utc>>,
+    pub closed_at: Option<Timestamp>,
     /// Due date, when one has been set.
-    pub due_on: Option<DateTime<Utc>>,
+    pub due_on: Option<Timestamp>,
 }
 
 impl Repo {

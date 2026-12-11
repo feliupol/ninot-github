@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::checks_model::{
     cap_same_name, checks_forbidden, find_run, open_suite, render_annotations, render_run,
@@ -21,7 +21,7 @@ use crate::types;
 struct Phase {
     status: types::CheckRunStatus,
     conclusion: Option<types::CheckRunConclusion>,
-    completed_at: Option<DateTime<Utc>>,
+    completed_at: Option<Timestamp>,
 }
 
 impl Handler for ops::ChecksCreate {
@@ -208,10 +208,7 @@ fn parse_id(value: &str) -> Result<i64, ApiResponse> {
 }
 
 // Source: <https://docs.github.com/en/rest/checks/runs#create-a-check-run>
-fn create_phase(
-    body: &types::ChecksCreateRequest,
-    now: DateTime<Utc>,
-) -> Result<Phase, ApiResponse> {
+fn create_phase(body: &types::ChecksCreateRequest, now: Timestamp) -> Result<Phase, ApiResponse> {
     if let Some(conclusion) = body.conclusion {
         return Ok(Phase {
             status: types::CheckRunStatus::Completed,
@@ -239,7 +236,7 @@ fn create_phase(
 fn update_phase(
     body: &types::ChecksUpdateRequest,
     current: &CheckRunRecord,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<Phase, ApiResponse> {
     let conclusion = body.conclusion.map(conclusion_of).transpose()?;
     if let Some(conclusion) = conclusion {

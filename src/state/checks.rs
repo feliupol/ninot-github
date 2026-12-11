@@ -5,7 +5,7 @@
 //! git knows it. That is not always a [`super::Sha`]: the fake accepts refs git cannot resolve,
 //! such as a fixture's `commit("abc")`, and keeps them as given.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::types;
 
@@ -27,9 +27,9 @@ pub struct CheckRunRecord {
     /// Set exactly when `status` is `completed`, for runs created through the API.
     pub conclusion: Option<types::CheckRunConclusion>,
     /// When the run was recorded; the embedded app's timestamps.
-    pub created_at: DateTime<Utc>,
-    pub started_at: Option<DateTime<Utc>>,
-    pub completed_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub started_at: Option<Timestamp>,
+    pub completed_at: Option<Timestamp>,
     pub details_url: Option<String>,
     pub external_id: Option<String>,
     pub output_title: Option<String>,
@@ -101,8 +101,8 @@ pub struct CommitStatusRecord {
     pub target_url: Option<String>,
     /// The user who set the status, as a fixture described them.
     pub creator: Option<types::SimpleUser>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// The state of a commit status.
@@ -176,8 +176,8 @@ mod tests {
             description: None,
             target_url: None,
             creator: None,
-            created_at: DateTime::UNIX_EPOCH,
-            updated_at: DateTime::UNIX_EPOCH,
+            created_at: Timestamp::UNIX_EPOCH,
+            updated_at: Timestamp::UNIX_EPOCH,
         }
     }
 

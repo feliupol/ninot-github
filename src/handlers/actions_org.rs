@@ -4,7 +4,7 @@
 
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::Handler;
@@ -20,8 +20,8 @@ use crate::types;
 #[derive(Serialize)]
 struct OrgSecretBody {
     name: String,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    created_at: Timestamp,
+    updated_at: Timestamp,
     visibility: ActionsVisibility,
     #[serde(skip_serializing_if = "Option::is_none")]
     selected_repositories_url: Option<String>,
@@ -58,8 +58,8 @@ struct PutSecret {
 struct OrgVariableBody {
     name: String,
     value: String,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    created_at: Timestamp,
+    updated_at: Timestamp,
     visibility: ActionsVisibility,
     #[serde(skip_serializing_if = "Option::is_none")]
     selected_repositories_url: Option<String>,

@@ -208,7 +208,7 @@ pub(super) fn pull_object(
 /// Auto-merge details stored on the REST pull request.
 pub(super) fn auto_merge(
     data: &crate::types::PullRequest,
-    enabled_at: chrono::DateTime<chrono::Utc>,
+    enabled_at: jiff::Timestamp,
 ) -> AutoMergeRequest {
     let auto = data.auto_merge.as_ref();
     let merge_method = match auto.map(|auto| &auto.merge_method) {

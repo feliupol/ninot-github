@@ -58,10 +58,7 @@ pub(crate) fn parse<T: FromStr>(field: &'static str, text: &str) -> Result<T, Pa
 }
 
 /// The RFC 3339 timestamp `text`, or [`PayloadError::Unknown`] for `field`.
-pub(crate) fn timestamp(
-    field: &'static str,
-    text: &str,
-) -> Result<chrono::DateTime<chrono::Utc>, PayloadError> {
+pub(crate) fn timestamp(field: &'static str, text: &str) -> Result<jiff::Timestamp, PayloadError> {
     crate::time::parse(text).map_err(|_| PayloadError::Unknown {
         field,
         value: text.to_owned(),
@@ -430,7 +427,7 @@ pub(crate) fn pull_request(
 }
 
 /// A stand-in GitHub App owned by `owner`, for a check without an app of its own.
-pub(crate) fn stub_app(owner: &wt::User, now: chrono::DateTime<chrono::Utc>) -> wt::App {
+pub(crate) fn stub_app(owner: &wt::User, now: jiff::Timestamp) -> wt::App {
     wt::App {
         created_at: now,
         description: None,
@@ -452,7 +449,7 @@ pub(crate) fn stub_app(owner: &wt::User, now: chrono::DateTime<chrono::Utc>) -> 
 pub(crate) fn app(
     app: Option<&types::NullableIntegration>,
     sender: &wt::User,
-    now: chrono::DateTime<chrono::Utc>,
+    now: jiff::Timestamp,
 ) -> Result<wt::App, PayloadError> {
     let Some(app) = app.filter(|app| !app.html_url.is_empty()) else {
         return Ok(stub_app(sender, now));
@@ -651,7 +648,7 @@ pub(crate) fn minimal_pull(pull: &types::PullRequestMinimal) -> wt::CheckRunPull
 }
 
 /// The current time, to the second, as the webhook timestamp types take it.
-pub(crate) fn now() -> chrono::DateTime<chrono::Utc> {
+pub(crate) fn now() -> jiff::Timestamp {
     crate::time::now_utc()
 }
 

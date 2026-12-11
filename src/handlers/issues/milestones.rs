@@ -12,7 +12,7 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde_json::Value;
 
 use super::super::Handler;
@@ -323,14 +323,14 @@ fn description_value(value: &Value) -> Result<Option<String>, ApiResponse> {
     }
 }
 
-fn optional_due(value: Option<&Value>) -> Result<Option<DateTime<Utc>>, ApiResponse> {
+fn optional_due(value: Option<&Value>) -> Result<Option<Timestamp>, ApiResponse> {
     match value {
         None => Ok(None),
         Some(value) => due_value(value).map(Some),
     }
 }
 
-fn due_value(value: &Value) -> Result<DateTime<Utc>, ApiResponse> {
+fn due_value(value: &Value) -> Result<Timestamp, ApiResponse> {
     match value {
         Value::String(text) => super::parse_timestamp(text, "Milestone", "due_on"),
         _ => Err(ApiResponse::validation_failed(
@@ -368,10 +368,10 @@ fn by_due(
         .then(by_number(left.number, right.number, ascending))
 }
 
-fn due_rank(due: Option<DateTime<Utc>>, descending: bool) -> (u8, i64) {
+fn due_rank(due: Option<Timestamp>, descending: bool) -> (u8, i64) {
     match due {
         Some(time) => {
-            let stamp = time.timestamp();
+            let stamp = time.as_second();
             (
                 0,
                 if descending {

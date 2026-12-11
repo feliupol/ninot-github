@@ -18,8 +18,10 @@ use std::str::FromStr;
 
 use proc_macro2::TokenStream;
 use quote::ToTokens;
+use schemars::schema::Schema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use typify::{TypeSpaceImpl, TypeSpaceSettings};
 
 const SPEC: &str = "spec/api.github.com.json";
 
@@ -986,12 +988,18 @@ fn webhook_types(mut definitions: BTreeMap<String, Value>) -> TokenStream {
     definitions
         .values_mut()
         .for_each(allow_additional_properties);
-    let definitions = definitions.into_iter().map(|(name, schema)| {
-        let schema: schemars::schema::Schema = serde_json::from_value(schema)
-            .unwrap_or_else(|error| panic!("webhook schema {name} is not JSON Schema: {error}"));
-        (name, schema)
-    });
-    let mut space = typify::TypeSpace::new(&typify::TypeSpaceSettings::default());
+    let definitions: Vec<(String, Schema)> = definitions
+        .into_iter()
+        .map(|(name, schema)| {
+            let schema: schemars::schema::Schema =
+                serde_json::from_value(schema).unwrap_or_else(|error| {
+                    panic!("webhook schema {name} is not JSON Schema: {error}")
+                });
+            (name, schema)
+        })
+        .collect();
+    let settings = jiff_settings(definitions.iter().map(|(_, schema)| schema));
+    let mut space = typify::TypeSpace::new(&settings);
     space
         .add_ref_types(definitions)
         .expect("typify cannot convert the webhook schemas");
@@ -1289,12 +1297,16 @@ fn generate_types(
             referenced(schema, &mut pending);
         }
     }
-    let definitions = needed.into_iter().map(|name| {
-        let schema: schemars::schema::Schema = serde_json::from_value(schemas[&name].clone())
-            .unwrap_or_else(|error| panic!("API schema {name} is invalid: {error}"));
-        (name, schema)
-    });
-    let mut space = typify::TypeSpace::new(&typify::TypeSpaceSettings::default());
+    let definitions: Vec<(String, Schema)> = needed
+        .into_iter()
+        .map(|name| {
+            let schema: schemars::schema::Schema = serde_json::from_value(schemas[&name].clone())
+                .unwrap_or_else(|error| panic!("schema {name} is not JSON Schema: {error}"));
+            (name, schema)
+        })
+        .collect();
+    let settings = jiff_settings(definitions.iter().map(|(_, schema)| schema));
+    let mut space = typify::TypeSpace::new(&settings);
     space
         .add_ref_types(definitions)
         .unwrap_or_else(|error| panic!("typify cannot convert the API schemas: {error}"));
@@ -1511,6 +1523,46 @@ fn option_inner(ty: &syn::Type) -> Option<syn::Type> {
         syn::GenericArgument::Type(inner) => Some(inner.clone()),
         _ => None,
     }
+}
+
+/// Maps every JSON Schema `date-time` string to Jiff's timestamp type.
+fn jiff_settings<'a>(schemas: impl IntoIterator<Item = &'a Schema>) -> TypeSpaceSettings {
+    fn visit(value: &Value, settings: &mut TypeSpaceSettings) {
+        match value {
+            Value::Object(object) => {
+                let is_string = object.get("type").is_some_and(|kind| {
+                    kind.as_str() == Some("string")
+                        || kind.as_array().is_some_and(|kinds| {
+                            kinds.iter().any(|kind| kind.as_str() == Some("string"))
+                        })
+                });
+                if is_string && object.get("format").and_then(Value::as_str) == Some("date-time") {
+                    let mut schema = value.clone();
+                    schema["type"] = Value::String("string".to_owned());
+                    let schema: Schema = serde_json::from_value(schema)
+                        .expect("date-time schema is valid JSON Schema");
+                    let Schema::Object(schema) = schema else {
+                        unreachable!("a date-time schema is an object");
+                    };
+                    settings.with_conversion(
+                        schema,
+                        "::jiff::Timestamp",
+                        [TypeSpaceImpl::Display, TypeSpaceImpl::FromStr].into_iter(),
+                    );
+                }
+                object.values().for_each(|value| visit(value, settings));
+            }
+            Value::Array(values) => values.iter().for_each(|value| visit(value, settings)),
+            _ => {}
+        }
+    }
+
+    let mut settings = TypeSpaceSettings::default();
+    for schema in schemas {
+        let value = serde_json::to_value(schema).expect("schema is serializable");
+        visit(&value, &mut settings);
+    }
+    settings
 }
 
 /// Rewrites `nullable: true` as `anyOf` with `null`, and references to `nullable` components

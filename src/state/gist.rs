@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 /// A gist. URLs, sizes and languages are derived when it is rendered.
 #[derive(Clone, Debug)]
@@ -16,9 +16,9 @@ pub struct Gist {
     /// File contents by filename.
     pub files: BTreeMap<String, String>,
     /// When the gist was created.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// When the gist was last updated.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 impl Gist {

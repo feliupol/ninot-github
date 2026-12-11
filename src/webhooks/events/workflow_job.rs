@@ -1,6 +1,6 @@
 //! The `workflow_job` event.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use super::{Ctx, PayloadError, model};
 use crate::types;
@@ -111,7 +111,7 @@ fn workflow_job(run: &types::WorkflowRun, job: &types::Job) -> wt::WorkflowJob {
 
 /// The webhook step for `step`. A completed step without a conclusion the schema knows
 /// succeeded, and a started step without times started `now`.
-fn workflow_step(step: &types::JobStepsItem, now: DateTime<Utc>) -> wt::WorkflowStep {
+fn workflow_step(step: &types::JobStepsItem, now: Timestamp) -> wt::WorkflowStep {
     match step.status {
         types::JobStepsItemStatus::Completed => {
             wt::WorkflowStep::Completed(wt::WorkflowStepCompleted {
