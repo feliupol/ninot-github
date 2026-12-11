@@ -18,6 +18,7 @@ from ninot_github import (
     TeamSeed,
     UserSeed,
     WorkflowRunSeed,
+    implemented_operations,
 )
 
 
@@ -27,6 +28,13 @@ def test_zen() -> None:
     response = urllib.request.urlopen(f"{server.url}/zen")
     assert response.status == 200
     server.stop()
+
+
+def test_implemented_operations() -> None:
+    """Expose the REST operation registry through the Python binding."""
+    operations = implemented_operations()
+    assert "repos/get" in operations
+    assert len(operations) == len(set(operations))
 
 
 def test_authenticated_request() -> None:

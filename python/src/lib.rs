@@ -894,9 +894,19 @@ impl Runner {
     }
 }
 
+/// Operation ids of the REST operations this fake implements, in registry order.
+#[pyfunction]
+fn implemented_operations() -> Vec<&'static str> {
+    ninot_github::IMPLEMENTED
+        .iter()
+        .map(|info| info.id)
+        .collect()
+}
+
 /// Python module for Ninot GitHub.
 #[pymodule]
 fn _native(module: &Bound<PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(implemented_operations, module)?)?;
     module.add_class::<Server>()?;
     module.add_class::<User>()?;
     module.add_class::<Org>()?;

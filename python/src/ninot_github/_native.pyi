@@ -27,6 +27,9 @@ from .models import (
 
 _ServerT = TypeVar("_ServerT", bound=Server)
 
+def implemented_operations() -> list[str]:
+    """Operation ids of the REST operations this fake implements, in registry order."""
+
 class Server:
     """A running GitHub-compatible HTTP server."""
 

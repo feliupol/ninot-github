@@ -11,6 +11,7 @@ from ._native import (
     Team,
     User,
     WorkflowRun,
+    implemented_operations,
 )
 from .models import (
     AppliedFault,
@@ -112,4 +113,5 @@ __all__ = [
     "UserSeed",
     "WorkflowRun",
     "WorkflowRunSeed",
+    "implemented_operations",
 ]
