@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use super::Handler;
 use super::repos::find_repo;
-use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate_with};
+use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate_with_conditional};
 use crate::operation::ops;
 use crate::render;
 use crate::state::{State, combined_state, latest_per_context, lock};
@@ -51,7 +51,7 @@ impl Handler for ops::ReposGetCombinedStatusForRef {
             statuses,
             url: commit.status(),
         });
-        Ok(ApiResponse::ok_typed(&response))
+        Ok(ApiResponse::conditional_typed(request, &response))
     }
 }
 
@@ -354,7 +354,7 @@ impl Handler for ops::ChecksListForRef {
                 .into_iter()
                 .map(|run| super::checks_model::render_run(request, account, &found.name, run))
                 .collect::<Vec<_>>();
-        Ok(paginate_with(
+        Ok(paginate_with_conditional(
             request,
             &request.path,
             checks,

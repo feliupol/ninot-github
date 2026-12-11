@@ -82,6 +82,15 @@ impl<'a> Api<'a> {
         self.send(self.client.get(self.url(path)).header("accept", accept))
     }
 
+    /// GET with an `If-None-Match` validator.
+    pub fn get_if_none_match(&self, path: &str, etag: &str) -> Reply {
+        self.send(
+            self.client
+                .get(self.url(path))
+                .header("if-none-match", etag),
+        )
+    }
+
     pub fn delete(&self, path: &str) -> Reply {
         self.send(self.client.delete(self.url(path)))
     }

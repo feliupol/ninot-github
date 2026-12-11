@@ -116,6 +116,11 @@ impl App {
         let headers = match admitted {
             Some((resource, window)) => {
                 state.rate_limits.release(&client);
+                let window = if response.status() == http::StatusCode::NOT_MODIFIED {
+                    state.rate_limits.refund(&client, resource, window)
+                } else {
+                    window
+                };
                 window.headers(resource)
             }
             None if operation == Some("rate-limit/get") => state

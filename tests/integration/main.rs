@@ -7,6 +7,7 @@ mod common;
 mod actions_service;
 mod apps;
 mod checks;
+mod conditional_requests;
 mod diff_render;
 mod faults;
 mod git;

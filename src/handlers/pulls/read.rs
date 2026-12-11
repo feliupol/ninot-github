@@ -39,12 +39,12 @@ impl Handler for ops::PullsGet {
         let commits = super::super::timeline::pull_commits(repo.git_dir.as_deref(), data)
             .map_err(ApiResponse::internal)?;
         if commits.is_empty() {
-            return Ok(ApiResponse::ok_typed(data));
+            return Ok(ApiResponse::conditional_typed(request, data));
         }
         // The count agrees with `/pulls/{number}/commits` whenever git knows the head.
         let mut data = data.clone();
         data.commits = i64::try_from(commits.len()).expect("commit counts fit in i64");
-        Ok(ApiResponse::ok_typed(&data))
+        Ok(ApiResponse::conditional_typed(request, &data))
     }
 }
 impl Handler for ops::PullsList {
@@ -243,10 +243,10 @@ impl Handler for ops::PullsListRequestedReviewers {
             .map(full_team)
             .collect::<Vec<_>>();
 
-        Ok(ApiResponse::ok_typed(&types::PullRequestReviewRequest {
-            teams,
-            users,
-        }))
+        Ok(ApiResponse::conditional_typed(
+            request,
+            &types::PullRequestReviewRequest { teams, users },
+        ))
     }
 }
 

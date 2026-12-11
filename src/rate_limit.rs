@@ -228,6 +228,18 @@ impl RateLimits {
         Ok(*window)
     }
 
+    /// Uncounts a request [admitted](Self::admit) into `window` that was answered `304`.
+    // Source: <https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests>
+    pub fn refund(&mut self, client: &Client, resource: Resource, window: Window) -> Window {
+        match self.windows.get_mut(&(client.clone(), resource)) {
+            Some(current) if current.reset == window.reset => {
+                current.used = current.used.saturating_sub(1);
+                *current
+            }
+            _ => window,
+        }
+    }
+
     /// Ends a request [admitted](Self::admit) earlier.
     pub fn release(&mut self, client: &Client) {
         if let Some(count) = self.in_flight.get_mut(client) {

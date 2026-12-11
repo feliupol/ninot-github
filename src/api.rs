@@ -215,7 +215,25 @@ impl ApiResponse {
     ///
     /// If a JSON value cannot serialize or a quoted SHA-256 is not an entity tag.
     pub(crate) fn conditional_json(request: &ApiRequest, value: Value) -> Self {
-        let bytes = serde_json::to_vec(&value).expect("JSON values serialize");
+        Self::ok(value).conditional(request)
+    }
+
+    /// Adds the content-derived validator and caching headers to a `200` JSON response, and
+    /// turns it into a `304` when the request's `If-None-Match` still matches.
+    ///
+    /// Other responses pass through unchanged.
+    ///
+    /// # Panics
+    ///
+    /// If a JSON value cannot serialize or a quoted SHA-256 is not an entity tag.
+    pub(crate) fn conditional(self, request: &ApiRequest) -> Self {
+        let Body::Json(value) = &self.body else {
+            return self;
+        };
+        if self.status != http::StatusCode::OK.as_u16() {
+            return self;
+        }
+        let bytes = serde_json::to_vec(value).expect("JSON values serialize");
         let validator = format!("\"{:x}\"", Sha256::digest(bytes));
         let etag = validator
             .parse::<ETag>()
@@ -228,10 +246,18 @@ impl ApiResponse {
         let response = if unchanged {
             Self::not_modified()
         } else {
-            Self::ok(value)
+            self
+        };
+        // Source: GitHub answers authenticated reads of these resources with `private` and
+        // anonymous ones with `public`, both fresh for a minute.
+        let scope = if request.caller.is_some() {
+            "private"
+        } else {
+            "public"
         };
         response
             .with_header("etag", validator)
+            .with_header("cache-control", format!("{scope}, max-age=60, s-maxage=60"))
             .with_header("vary", "Accept, Authorization".to_owned())
     }
 
@@ -442,6 +468,15 @@ pub fn paginate<T: serde::Serialize>(
     paginate_with(request, path, items, |_, page| page)
 }
 
+/// [`paginate`] for a collection GitHub serves with an entity tag.
+pub fn paginate_conditional<T: serde::Serialize>(
+    request: &ApiRequest,
+    path: &str,
+    items: Vec<T>,
+) -> ApiResponse {
+    paginate_with_conditional(request, path, items, |_, page| page)
+}
+
 /// Paginates a collection while wrapping each page in a typed response envelope.
 pub fn paginate_with<T: serde::Serialize, R: serde::Serialize>(
     request: &ApiRequest,
@@ -449,12 +484,34 @@ pub fn paginate_with<T: serde::Serialize, R: serde::Serialize>(
     items: Vec<T>,
     wrap: impl FnOnce(i64, Vec<T>) -> R,
 ) -> ApiResponse {
+    paginated(request, path, items, wrap, |response| response)
+}
+
+/// [`paginate_with`] for a collection GitHub serves with an entity tag.
+pub fn paginate_with_conditional<T: serde::Serialize, R: serde::Serialize>(
+    request: &ApiRequest,
+    path: &str,
+    items: Vec<T>,
+    wrap: impl FnOnce(i64, Vec<T>) -> R,
+) -> ApiResponse {
+    paginated(request, path, items, wrap, |response| {
+        response.conditional(request)
+    })
+}
+
+fn paginated<T: serde::Serialize, R: serde::Serialize>(
+    request: &ApiRequest,
+    path: &str,
+    items: Vec<T>,
+    wrap: impl FnOnce(i64, Vec<T>) -> R,
+    finish: impl FnOnce(ApiResponse) -> ApiResponse,
+) -> ApiResponse {
     let total_count = i64::try_from(items.len()).unwrap_or(i64::MAX);
     let (body, link) = page(request, path, items);
-    let response = ApiResponse::ok_typed(&wrap(total_count, body));
+    let response = finish(ApiResponse::ok_typed(&wrap(total_count, body)));
     match link {
-        Some(link) => response.with_header("link", link),
-        None => response,
+        Some(link) if crate::errors::is_ok(response.status) => response.with_header("link", link),
+        _ => response,
     }
 }
 

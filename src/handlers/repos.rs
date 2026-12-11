@@ -338,9 +338,10 @@ impl Handler for ops::ReposGet {
     fn handle(state: &Mutex<State>, request: &ApiRequest) -> ApiResult {
         let state = lock(state);
         let found = find_repo(&state, request)?;
-        Ok(ApiResponse::ok_typed(&render_found(
-            &state, request, &found,
-        )))
+        Ok(ApiResponse::conditional_typed(
+            request,
+            &render_found(&state, request, &found),
+        ))
     }
 }
 

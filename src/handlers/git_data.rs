@@ -8,7 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 use super::Handler;
 use super::git_store::{Located, empty_repository, locate, wrapped_base64};
 use super::repos::{Found, find_repo};
-use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate};
+use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate, paginate_conditional};
 use crate::operation::ops;
 use crate::render::{self, node_id};
 use crate::state::{State, lock};
@@ -324,7 +324,11 @@ impl Handler for ops::ReposGetBranch {
 impl Handler for ops::ReposGetBranchRules {
     fn handle(state: &Mutex<State>, request: &ApiRequest) -> ApiResult {
         locate(state, request)?;
-        Ok(paginate(request, &request.path, Vec::<()>::new()))
+        Ok(paginate_conditional(
+            request,
+            &request.path,
+            Vec::<()>::new(),
+        ))
     }
 }
 

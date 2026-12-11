@@ -9,6 +9,7 @@ and versions follow the calendar: `<year>.<ISO week>.<n>`.
 
 ### Added
 
+- Pull requests, pull request reviews and requested reviewers, a commit's combined status and check runs, branch rules, repositories and users carry a content-derived `ETag` and `Cache-Control: private, max-age=60, s-maxage=60` (`public` without a token); a matching `If-None-Match` answers `304` with no body. Search sends no `ETag`.
 - `GET /repos/{owner}/{repo}/rules/branches/{branch}` answers an empty rule list for an existing repository.
 - `Repository::add_installation_with_permissions` and `add_installation(permissions=...)` in Python seed an installation with typed repository permissions (`InstallationPermissions`), such as `statuses` and `checks` read; an access token request may narrow them.
 - `Repository::add_release` seeds releases with assets, `Server::add_oauth_app` and `User::add_app_token` register GitHub App credentials, and the Python `Server` exposes `deliveries`, `add_oauth_app`, `User.add_app_token` and `add_installation(app_id=...)`.
@@ -21,6 +22,7 @@ and versions follow the calendar: `<year>.<ISO week>.<n>`.
 
 ### Changed
 
+- A `304` answer is not counted against the primary rate limit: `X-RateLimit-Remaining` is unchanged, as on GitHub.
 - An installation access token request that names `permissions` gets only those permissions, plus `metadata` read, instead of the installation's whole grant with the named ones changed; naming a permission the installation lacks answers `422`.
 
 ## [2026.45.0] - 2026-11-05

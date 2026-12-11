@@ -15,9 +15,10 @@ impl Handler for ops::UsersGetAuthenticated {
         let account = state
             .account(&caller.login)
             .ok_or_else(ApiResponse::not_found)?;
-        Ok(ApiResponse::ok_typed(&render::public_user(
-            request, account,
-        )))
+        Ok(ApiResponse::conditional_typed(
+            request,
+            &render::public_user(request, account),
+        ))
     }
 }
 
@@ -27,9 +28,10 @@ impl Handler for ops::UsersGetByUsername {
         let account = state
             .account(request.param("username"))
             .ok_or_else(ApiResponse::not_found)?;
-        Ok(ApiResponse::ok_typed(&render::public_user(
-            request, account,
-        )))
+        Ok(ApiResponse::conditional_typed(
+            request,
+            &render::public_user(request, account),
+        ))
     }
 }
 

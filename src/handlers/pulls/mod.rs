@@ -9,7 +9,7 @@ mod update;
 use std::sync::Mutex;
 
 use super::repos::find_repo;
-use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate};
+use crate::api::{ApiRequest, ApiResponse, ApiResult, paginate, paginate_conditional};
 use crate::state::{State, lock};
 use crate::types;
 
@@ -85,7 +85,11 @@ fn pull_collection(
         .ok_or_else(ApiResponse::not_found)?;
     match collection {
         // Source: <https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request>
-        "reviews" => Ok(paginate(request, &request.path, pull.reviews.clone())),
+        "reviews" => Ok(paginate_conditional(
+            request,
+            &request.path,
+            pull.reviews.clone(),
+        )),
         // Source: <https://docs.github.com/en/rest/issues/comments#list-issue-comments>
         "issue_comments" => Ok(paginate(
             request,
