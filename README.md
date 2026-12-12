@@ -220,12 +220,14 @@ limits.
 
 ## Status
 
-REST operations: 287 / 1231 (23.3%).
+REST operations: 287 / 1294 (22.2%).
 
 | Tag | Implemented | Total | % |
 | --- | ---: | ---: | ---: |
 | actions | 80 | 200 | 40.0% |
 | activity | 0 | 34 | 0.0% |
+| agent-automations | 0 | 19 | 0.0% |
+| agent-merge | 0 | 3 | 0.0% |
 | agent-tasks | 0 | 5 | 0.0% |
 | agents | 0 | 30 | 0.0% |
 | apps | 6 | 37 | 16.2% |
@@ -238,10 +240,10 @@ REST operations: 287 / 1231 (23.3%).
 | code-security | 0 | 20 | 0.0% |
 | codes-of-conduct | 0 | 2 | 0.0% |
 | codespaces | 0 | 48 | 0.0% |
-| copilot | 0 | 31 | 0.0% |
+| copilot | 0 | 44 | 0.0% |
 | copilot-spaces | 0 | 28 | 0.0% |
 | credentials | 0 | 1 | 0.0% |
-| dependabot | 0 | 25 | 0.0% |
+| dependabot | 0 | 27 | 0.0% |
 | dependency-graph | 0 | 5 | 0.0% |
 | emojis | 0 | 1 | 0.0% |
 | gists | 2 | 20 | 10.0% |
@@ -249,7 +251,7 @@ REST operations: 287 / 1231 (23.3%).
 | gitignore | 0 | 2 | 0.0% |
 | hosted-compute | 0 | 6 | 0.0% |
 | interactions | 0 | 16 | 0.0% |
-| issues | 40 | 61 | 65.6% |
+| issues | 40 | 66 | 60.6% |
 | licenses | 0 | 3 | 0.0% |
 | markdown | 0 | 2 | 0.0% |
 | meta | 3 | 5 | 60.0% |
@@ -259,19 +261,19 @@ REST operations: 287 / 1231 (23.3%).
 | packages | 0 | 27 | 0.0% |
 | private-registries | 0 | 6 | 0.0% |
 | projects | 0 | 26 | 0.0% |
-| pulls | 27 | 34 | 79.4% |
+| pulls | 27 | 36 | 75.0% |
 | rate-limit | 1 | 1 | 100.0% |
 | reactions | 12 | 15 | 80.0% |
-| repos | 47 | 203 | 23.2% |
+| repos | 47 | 204 | 23.0% |
 | search | 7 | 7 | 100.0% |
-| secret-scanning | 0 | 17 | 0.0% |
-| security-advisories | 0 | 10 | 0.0% |
+| secret-scanning | 0 | 23 | 0.0% |
+| security-advisories | 0 | 14 | 0.0% |
 | teams | 15 | 32 | 46.9% |
-| users | 11 | 47 | 23.4% |
+| users | 11 | 55 | 20.0% |
 
-GitHub CLI leaf commands: 79 / 204 (38.7%).
+GitHub CLI leaf commands: 80 / 210 (38.1%).
 
-GraphQL resolvers: 76 / 5577 schema fields (1.4%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
+GraphQL resolvers: 76 / 5697 schema fields (1.3%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
 
 Python bindings: 74 / 85 public methods.
 

@@ -1098,6 +1098,8 @@ impl PullRequest {
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
         let created = crate::state::now();
         let mut review = types::PullRequestReview {
+            copilot_code_review_effort: None,
+            is_copilot_code_review: None,
             author_association: types::AuthorAssociation::None,
             body: String::new(),
             body_html: None,
@@ -1937,6 +1939,9 @@ fn add_review_comment(
     let now = crate::state::now();
     let timestamp = crate::fixtures::parse_timestamp(&now, "review comment created_at")?;
     let mut comment = types::PullRequestReviewComment {
+        copilot_code_review_severity: None,
+        copilot_code_review_sources: Vec::new(),
+        is_copilot_code_review: None,
         author_association: types::AuthorAssociation::None,
         body: String::new(),
         body_html: None,

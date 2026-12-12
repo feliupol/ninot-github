@@ -21,6 +21,10 @@ name = "ninot_github"
 name = "ninot-github"
 path = "src/main.rs"
 
+[[test]]
+name = "gh_cli"
+path = "tests/gh_cli/main.rs"
+
 [dependencies]
 jiff = { version = "0.2", features = ["serde"] }
 async-graphql = { version = "7.2", default-features = false, features = ["dynamic-schema"] }
@@ -72,6 +76,9 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 serde_json = "1"
 
 # Parsing GitHub's 1.5 MB GraphQL schema takes seconds unoptimised; tests build it once per binary.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(dylint_lib, values(any()))"] }
+
 [profile.dev.package.pest]
 opt-level = 3
 

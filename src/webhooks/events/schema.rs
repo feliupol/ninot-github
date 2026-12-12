@@ -389,6 +389,8 @@ fn review(
 ) -> types::PullRequestReview {
     let now = crate::time::now_utc();
     types::PullRequestReview {
+        copilot_code_review_effort: None,
+        is_copilot_code_review: None,
         author_association: types::AuthorAssociation::None,
         body: "Looks fine".to_owned(),
         body_html: None,
@@ -421,6 +423,9 @@ fn review_comment(
     let api = request.api_url.as_str();
     let web = request.web_url.as_str();
     types::PullRequestReviewComment {
+        copilot_code_review_severity: None,
+        copilot_code_review_sources: Vec::new(),
+        is_copilot_code_review: None,
         author_association: types::AuthorAssociation::None,
         body: "Here".to_owned(),
         body_html: None,

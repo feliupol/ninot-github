@@ -7,6 +7,7 @@
     clippy::disallowed_types,
     reason = "untyped JSON; remove when this module is typed"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", expect(untyped_json))]
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;

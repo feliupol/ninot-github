@@ -7,6 +7,7 @@
     clippy::disallowed_methods,
     reason = "schema validation works on raw JSON by design"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", allow(untyped_json))]
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};

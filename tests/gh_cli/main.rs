@@ -3,8 +3,8 @@
 //! Unix only: on Windows `gh` reads certificates from the system store and ignores
 //! `SSL_CERT_FILE`, so it would not trust the fake's certificate authority.
 //!
-//! Each test's `gh` invocations and the fake's hits are logged to [`COVERAGE_LOG`], which
-//! a coverage report and ratchet read.
+//! Each test's `gh` invocations and the fake's hits are logged per binary for
+//! `cargo xtask gh-coverage`.
 #![cfg(unix)]
 
 mod actions;
@@ -12,172 +12,24 @@ mod actions;
 mod common;
 mod graphql;
 mod issue_commands;
+mod issue_events;
 mod issues;
 mod labels;
 mod pr_commands;
 mod pulls;
 mod reactions_search_users;
+mod repo_data;
 mod repo_setup;
 mod secrets_variables;
 mod workflows_runs;
 
-use std::fs::File;
-use std::io::Write as _;
-use std::ops::Deref;
 use std::path::Path;
-use std::process::Command;
-use std::sync::{Mutex, OnceLock};
 
 use common::TempDir;
+use common::gh::{gh, gh_as, gh_json, gh_output, git, tls_server};
+use common::gh::{gh_command, gh_output_as};
 use ninot_github::Server;
-use ninot_github::server::Options;
 use serde_json::{Value, json};
-
-/// JSON lines of `{"test", "gh"}` and `{"test", "hit"}`, rewritten by each run of this binary.
-const COVERAGE_LOG: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/gh-coverage/gh_cli.jsonl");
-
-fn log_coverage(entry: Value) {
-    static LOG: OnceLock<Mutex<File>> = OnceLock::new();
-    let log = LOG.get_or_init(|| {
-        let path = Path::new(COVERAGE_LOG);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        Mutex::new(File::create(path).unwrap())
-    });
-    writeln!(log.lock().unwrap(), "{entry}").unwrap();
-}
-
-/// Name of the running test, which the test harness gives its thread.
-fn test_name() -> String {
-    std::thread::current()
-        .name()
-        .unwrap_or("unknown")
-        .to_owned()
-}
-
-/// A fake that logs what it served when dropped.
-struct Fake(Server);
-
-impl Deref for Fake {
-    type Target = Server;
-
-    fn deref(&self) -> &Server {
-        &self.0
-    }
-}
-
-impl Drop for Fake {
-    fn drop(&mut self) {
-        let test = test_name();
-        for hit in self.0.hits() {
-            log_coverage(json!({ "test": test, "hit": hit.to_string() }));
-        }
-    }
-}
-
-/// Runs `gh` against `server` with an isolated configuration, returning stdout or panicking
-/// with stderr.
-fn gh(server: &Server, config: &Path, args: &[&str]) -> String {
-    gh_as(server, config, server.admin_token(), args)
-}
-
-/// Runs `gh` and parses its stdout as JSON.
-fn gh_json(server: &Server, config: &Path, args: &[&str]) -> Value {
-    serde_json::from_str(&gh(server, config, args)).unwrap()
-}
-
-fn gh_output(server: &Server, config: &Path, args: &[&str]) -> std::process::Output {
-    gh_output_as(server, config, server.admin_token(), args)
-}
-
-/// Runs `gh` authenticated with `token`, returning stdout or panicking with stderr.
-fn gh_as(server: &Server, config: &Path, token: &str, args: &[&str]) -> String {
-    let output = gh_output_as(server, config, token, args);
-    assert!(
-        output.status.success(),
-        "gh {} failed: {}",
-        args.join(" "),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn gh_output_as(
-    server: &Server,
-    config: &Path,
-    token: &str,
-    args: &[&str],
-) -> std::process::Output {
-    gh_command(server, config, args)
-        .env("GH_ENTERPRISE_TOKEN", token)
-        .output()
-        .expect("cannot run gh; install the GitHub CLI to run these tests")
-}
-
-/// The only place the gh_cli tests start `gh`: logs the invocation for the coverage report
-/// and points `gh` at `server`, running in `config`. Callers add stdin or environment.
-fn gh_command(server: &Server, config: &Path, args: &[&str]) -> Command {
-    log_coverage(json!({ "test": test_name(), "gh": args }));
-    let mut command = isolated(Command::new("gh"), server, config);
-    command.args(args).current_dir(config);
-    command
-}
-
-/// Runs `git` in `dir` with the configuration `gh` sees, returning stdout or panicking with
-/// stderr.
-fn git(server: &Server, config: &Path, dir: &Path, args: &[&str]) -> String {
-    let output = isolated(common::git_command(), server, config)
-        .args([
-            "-c",
-            "user.name=Admin",
-            "-c",
-            "user.email=admin@example.com",
-        ])
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "git {} failed: {}",
-        args.join(" "),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-/// Points `command` at `server` with its configuration, including git's, under `config`.
-fn isolated(mut command: Command, server: &Server, config: &Path) -> Command {
-    let host = server.url().strip_prefix("https://").unwrap();
-    let ca = server.ca_cert_path().unwrap();
-    command
-        .env("GH_CONFIG_DIR", config)
-        .env("GH_HOST", host)
-        .env("GH_ENTERPRISE_TOKEN", server.admin_token())
-        .env("SSL_CERT_FILE", &ca)
-        .env("GIT_SSL_CAINFO", &ca)
-        .env("GH_PROMPT_DISABLED", "1")
-        .env("NO_COLOR", "1")
-        // CLICOLOR_FORCE and FORCE_COLOR colorize `--json` even when NO_COLOR is set.
-        .env_remove("CLICOLOR")
-        .env_remove("CLICOLOR_FORCE")
-        .env_remove("FORCE_COLOR")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", config.join(".gitconfig"))
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env_remove("GH_TOKEN")
-        .env_remove("GITHUB_TOKEN");
-    command
-}
-
-fn tls_server() -> Fake {
-    Fake(
-        Server::start_with(Options {
-            tls: true,
-            ..Default::default()
-        })
-        .unwrap(),
-    )
-}
 
 #[test]
 fn auth_status_reports_the_token_and_scopes() {

@@ -14,6 +14,7 @@
     clippy::disallowed_methods,
     reason = "untyped JSON; remove when this module is typed"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", expect(untyped_json))]
 
 use std::sync::Mutex;
 use std::time::Duration;

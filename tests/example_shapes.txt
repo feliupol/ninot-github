@@ -145,7 +145,6 @@ issues/list-comments 200 always-omitted $[].minimized
 issues/list-comments-for-repo 200 always-omitted $[].minimized
 issues/list-events 200 always-omitted $[].performed_via_github_app
 issues/list-events-for-repo 200 always-omitted $[].issue.assignees
-issues/list-events-for-repo 200 always-omitted $[].issue.body
 issues/list-events-for-repo 200 always-omitted $[].issue.pinned_comment
 issues/list-events-for-timeline 200 always-omitted $[].lock_reason
 issues/list-for-authenticated-user 200 always-omitted $[].active_lock_reason
@@ -187,6 +186,7 @@ meta/get 200 always-omitted $.hooks
 meta/get 200 always-omitted $.importer
 meta/get 200 always-omitted $.packages
 meta/get 200 always-omitted $.pages
+meta/get 200 always-omitted $.shared_ingress
 meta/get 200 always-omitted $.ssh_key_fingerprints
 meta/get 200 always-omitted $.ssh_keys
 meta/get 200 always-omitted $.web

@@ -36,6 +36,7 @@ pub(crate) mod urls;
 
 /// REST request and response types generated from the pinned GitHub API spec.
 #[allow(clippy::all, dead_code, missing_docs, non_camel_case_types)]
+#[cfg_attr(dylint_lib = "untyped_json", allow(untyped_json))]
 pub(crate) mod types {
     use serde::Deserialize;
 
@@ -70,6 +71,7 @@ pub(crate) mod types {
 pub(crate) mod validate;
 /// Webhook payload types generated from the pinned octokit/webhooks schemas.
 #[allow(clippy::all, missing_docs)]
+#[cfg_attr(dylint_lib = "untyped_json", allow(untyped_json))]
 pub(crate) mod webhook_types {
     include!(concat!(env!("OUT_DIR"), "/webhook_types.rs"));
 }

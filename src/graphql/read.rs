@@ -6,6 +6,7 @@
     clippy::disallowed_methods,
     reason = "untyped JSON; remove when this module is typed"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", expect(untyped_json))]
 
 use async_graphql::Error;
 use jiff::Timestamp;

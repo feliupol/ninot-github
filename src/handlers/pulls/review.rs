@@ -89,6 +89,8 @@ impl Handler for ops::PullsCreateReview {
             &items,
         )?;
         let review = types::PullRequestReview {
+            copilot_code_review_effort: None,
+            is_copilot_code_review: None,
             author_association: types::AuthorAssociation::Owner,
             body: body.body.unwrap_or_default(),
             body_html: None,

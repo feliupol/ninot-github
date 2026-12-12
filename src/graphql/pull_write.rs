@@ -144,6 +144,8 @@ fn add_review(env: &Env, _: &Map, args: &Map) -> Result<Output, Error> {
     let urls = request.urls().repo(&owner, &name).pull(number);
     let html_url = urls.review_html(id);
     let review = crate::types::PullRequestReview {
+        copilot_code_review_effort: None,
+        is_copilot_code_review: None,
         author_association: crate::types::AuthorAssociation::Owner,
         body: input.body.unwrap_or_default(),
         body_html: None,

@@ -436,6 +436,8 @@ fn search_issue_item(
     repository_url: String,
 ) -> crate::types::IssueSearchResultItem {
     crate::types::IssueSearchResultItem {
+        parent_issue_url: None,
+        status: None,
         active_lock_reason: issue.active_lock_reason.clone(),
         assignee: issue.assignee.clone(),
         assignees: Some(issue.assignees.clone()),
@@ -487,6 +489,8 @@ fn search_pull_item(
 ) -> crate::types::IssueSearchResultItem {
     let issue_url = pull.issue_url.clone();
     crate::types::IssueSearchResultItem {
+        parent_issue_url: None,
+        status: None,
         active_lock_reason: pull.active_lock_reason.clone(),
         assignee: pull.assignee.clone(),
         assignees: Some(pull.assignees.clone()),

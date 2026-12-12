@@ -27,12 +27,10 @@ apps/list-installation-repos-for-authenticated-user: needs a GitHub App user acc
 apps/list-installations: needs a GitHub App JWT, and gh authenticates as a user
 apps/list-installations-for-authenticated-user: needs a GitHub App user access token, and gh never calls it
 apps/list-repos-accessible-to-installation: needs an installation access token, and gh authenticates as a user
-checks/create: only a GitHub App may write checks, and gh authenticates as a user
 checks/create-suite: only a GitHub App may write checks, and gh authenticates as a user
 checks/get: not reached by a gh_cli test yet
 checks/get-suite: not reached by a gh_cli test yet
 checks/list-annotations: not reached by a gh_cli test yet
-checks/list-for-ref: not reached by a gh_cli test yet
 checks/list-for-suite: not reached by a gh_cli test yet
 checks/list-suites-for-ref: not reached by a gh_cli test yet
 checks/rerequest-run: not reached by a gh_cli test yet
@@ -41,15 +39,9 @@ checks/set-suites-preferences: not reached by a gh_cli test yet
 checks/update: only a GitHub App may write checks, and gh authenticates as a user
 gists/create: not reached by a gh_cli test yet
 gists/list: not reached by a gh_cli test yet
-git/create-blob: not reached by a gh_cli test yet
-git/create-commit: not reached by a gh_cli test yet
 git/create-ref: not reached by a gh_cli test yet
 git/create-tag: not reached by a gh_cli test yet
-git/create-tree: not reached by a gh_cli test yet
-git/get-blob: not reached by a gh_cli test yet
-git/get-commit: not reached by a gh_cli test yet
 git/get-tag: not reached by a gh_cli test yet
-git/get-tree: not reached by a gh_cli test yet
 git/update-ref: not reached by a gh_cli test yet
 issues/add-assignees: not reached by a gh_cli test yet
 issues/check-user-can-be-assigned: not reached by a gh_cli test yet
@@ -62,8 +54,6 @@ issues/get-milestone: not reached by a gh_cli test yet
 issues/list: not reached by a gh_cli test yet
 issues/list-assignees: not reached by a gh_cli test yet
 issues/list-comments-for-repo: not reached by a gh_cli test yet
-issues/list-events: not reached by a gh_cli test yet
-issues/list-events-for-repo: not reached by a gh_cli test yet
 issues/list-events-for-timeline: not reached by a gh_cli test yet
 issues/list-for-authenticated-user: not reached by a gh_cli test yet
 issues/list-for-org: not reached by a gh_cli test yet
@@ -113,7 +103,6 @@ repos/get-combined-status-for-ref: not reached by a gh_cli test yet
 repos/list-commit-statuses-for-ref: not reached by a gh_cli test yet
 repos/list-pull-requests-associated-with-commit: not reached by a gh_cli test yet
 search/issues-and-pull-requests: not reached by a gh_cli test yet
-search/repos: not reached by a gh_cli test yet
 teams/add-or-update-membership-for-user-in-org: not reached by a gh_cli test yet
 teams/add-or-update-repo-permissions-in-org: not reached by a gh_cli test yet
 teams/check-permissions-for-repo-in-org: not reached by a gh_cli test yet

@@ -5,6 +5,7 @@
     clippy::disallowed_methods,
     reason = "untyped JSON; remove when this module is typed"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", expect(untyped_json))]
 
 use serde_json::{Map, Value};
 
@@ -143,6 +144,9 @@ pub(super) fn build(
     // The diff index is not tracked; the line stands in for it, as the response models require one.
     let diff_position = anchor.position.or(anchor.line).unwrap_or(0);
     types::PullRequestReviewComment {
+        copilot_code_review_severity: None,
+        copilot_code_review_sources: Vec::new(),
+        is_copilot_code_review: None,
         author_association: types::AuthorAssociation::Owner,
         body: new.body,
         body_html: None,

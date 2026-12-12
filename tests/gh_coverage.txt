@@ -1,5 +1,5 @@
 # What the gh_cli tests exercise; generated, do not edit by hand.
-# gh version 2.104.0 (2026-11-12)
+# gh version 2.106.1 (2026-12-04)
 command api
 command auth setup-git
 command auth status
@@ -67,6 +67,7 @@ command run view
 command run watch
 command search code
 command search commits
+command search repos
 command secret delete
 command secret list
 command secret set
@@ -272,6 +273,11 @@ flag search code --json
 flag search code --repo
 flag search commits --json
 flag search commits --repo
+flag search repos --json
+flag search repos --limit
+flag search repos --order
+flag search repos --owner
+flag search repos --sort
 flag secret delete --env
 flag secret delete --org
 flag secret delete --repo
@@ -534,6 +540,7 @@ graphql Repository.description
 graphql Repository.hasIssuesEnabled
 graphql Repository.hasWikiEnabled
 graphql Repository.id
+graphql Repository.isFork
 graphql Repository.isPrivate
 graphql Repository.issue
 graphql Repository.issueOrPullRequest
@@ -652,8 +659,16 @@ rest actions/set-github-actions-permissions-repository
 rest actions/update-environment-variable
 rest actions/update-org-variable
 rest actions/update-repo-variable
+rest checks/create
+rest checks/list-for-ref
+rest git/create-blob
+rest git/create-commit
+rest git/create-tree
 rest git/delete-ref
+rest git/get-blob
+rest git/get-commit
 rest git/get-ref
+rest git/get-tree
 rest git/list-matching-refs
 rest issues/add-labels
 rest issues/create
@@ -664,6 +679,8 @@ rest issues/delete-label
 rest issues/get
 rest issues/get-label
 rest issues/list-comments
+rest issues/list-events
+rest issues/list-events-for-repo
 rest issues/list-for-repo
 rest issues/list-labels-for-repo
 rest issues/update
@@ -738,6 +755,7 @@ rest repos/upload-release-asset
 rest search/code
 rest search/commits
 rest search/labels
+rest search/repos
 rest search/topics
 rest search/users
 rest users/create-public-ssh-key-for-authenticated-user

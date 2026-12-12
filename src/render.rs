@@ -4,6 +4,7 @@
     clippy::disallowed_types,
     reason = "untyped JSON; remove when this module is typed"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", expect(untyped_json))]
 
 use jiff::Timestamp;
 use url::Url;
@@ -1430,6 +1431,7 @@ pub fn issue(context: IssueContext<'_>, issue: &Issue) -> types::Issue {
         stored_milestone(context.request, context.owner, context.repo, stored)
     });
     types::Issue {
+        status: None,
         active_lock_reason: issue.lock_reason.map(|reason| reason.as_str().to_owned()),
         // Source: OpenAPI example `issue` (issues/get 200), whose `assignee` is the first of
         // its `assignees`; REST edits keep the same rule.
@@ -1603,6 +1605,7 @@ pub fn issue_from_pull(pull: &types::PullRequest) -> types::Issue {
         .map(|(repository, _)| repository.to_owned())
         .unwrap_or_else(|| pull.issue_url.clone());
     types::Issue {
+        status: None,
         active_lock_reason: pull.active_lock_reason.clone(),
         assignee: pull.assignee.clone(),
         assignees: pull.assignees.clone(),

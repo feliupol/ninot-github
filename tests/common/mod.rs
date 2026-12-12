@@ -2,6 +2,8 @@
 
 #![allow(dead_code)]
 
+#[cfg(unix)]
+pub mod gh;
 pub mod spec_urls;
 
 use ninot_github::Server;

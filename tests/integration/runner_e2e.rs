@@ -2,17 +2,18 @@
 //!
 //! Runs the unmodified `actions/runner` release binary against the fake. Needs the runner
 //! tarball (downloaded once, verified against `RUNNER_SHA256` and cached), `curl`, `tar`, the
-//! runner's own system libraries and an unprivileged user and network namespace (`unshare`).
+//! runner's own system libraries and either access to port 443 or an unprivileged user and
+//! network namespace (`unshare`).
 //! Opt in with `NINOT_RUNNER_E2E=1`; the CI workflow sets it.
 //!
-//! The runner drops the port of its `--url`, so the fake must listen on 443: the test re-runs
-//! itself in a user and network namespace, where it may bind 443 and `config.sh` needs
-//! `RUNNER_ALLOW_RUNASROOT`. Each test gets its own namespace, even as root, so tests running in
-//! parallel never compete for the port. `NINOT_RUNNER_TARBALL` names an already downloaded
-//! tarball.
+//! The runner drops the port of its `--url`, so the fake must listen on 443: the test runs
+//! directly when it can bind 443, or re-runs itself in a user and network namespace.
+//! The tests run serially and set `RUNNER_ALLOW_RUNASROOT` for runner commands.
+//! `NINOT_RUNNER_TARBALL` names an already downloaded tarball.
 
 use crate::common;
 
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Mutex, PoisonError};
@@ -89,16 +90,10 @@ fn fetch_tarball() -> PathBuf {
     path
 }
 
-/// Re-runs `test` in a user and network namespace, where it may bind port 443.
-///
-/// Returns `true` in the outer process once the inner one has passed, and `false` inside the
-/// namespace, where the test goes on. Each test gets its own namespace, so tests running in
-/// parallel never compete for port 443.
+/// Runs directly if port 443 is available; otherwise re-runs `test` in a namespace.
+/// Returns `true` once the inner test has passed, or `false` to run in this process.
 fn outer(test: &str) -> bool {
-    let _guard = RUNNER_E2E_LOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    if std::env::var_os(IN_NAMESPACE).is_some() {
+    if std::env::var_os(IN_NAMESPACE).is_some() || TcpListener::bind(("127.0.0.1", 443)).is_ok() {
         return false;
     }
     let tarball = tarball();
@@ -106,7 +101,7 @@ fn outer(test: &str) -> bool {
         .args(["--user", "--map-root-user", "--net", "sh", "-c"])
         .arg(r#"ip link set lo up && exec "$0" "$@""#)
         .arg(std::env::current_exe().unwrap())
-        .args([test, "--exact", "--nocapture"])
+        .args([&format!("runner_e2e::{test}"), "--exact", "--nocapture"])
         .env(IN_NAMESPACE, "1")
         .env("NINOT_RUNNER_E2E", "1")
         .env("NINOT_RUNNER_TARBALL", tarball)
@@ -251,6 +246,9 @@ impl Runner {
 
 #[test]
 fn config_sh_registers_and_removes_a_runner() {
+    let _guard = RUNNER_E2E_LOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     if !enabled() || outer("config_sh_registers_and_removes_a_runner") {
         return;
     }
@@ -265,6 +263,9 @@ fn config_sh_registers_and_removes_a_runner() {
 
 #[test]
 fn runner_runs_a_job_to_completion() {
+    let _guard = RUNNER_E2E_LOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     if !enabled() || outer("runner_runs_a_job_to_completion") {
         return;
     }

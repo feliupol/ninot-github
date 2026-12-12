@@ -9,6 +9,7 @@
     clippy::disallowed_methods,
     reason = "the untyped-JSON ban covers src/ only; codegen walks the raw spec"
 )]
+#![cfg_attr(dylint_lib = "untyped_json", allow(untyped_json))]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
