@@ -220,13 +220,13 @@ limits.
 
 ## Status
 
-REST operations: 287 / 1294 (22.2%).
+REST operations: 287 / 1295 (22.2%).
 
 | Tag | Implemented | Total | % |
 | --- | ---: | ---: | ---: |
 | actions | 80 | 200 | 40.0% |
 | activity | 0 | 34 | 0.0% |
-| agent-automations | 0 | 19 | 0.0% |
+| agent-automations | 0 | 20 | 0.0% |
 | agent-merge | 0 | 3 | 0.0% |
 | agent-tasks | 0 | 5 | 0.0% |
 | agents | 0 | 30 | 0.0% |
@@ -273,7 +273,7 @@ REST operations: 287 / 1294 (22.2%).
 
 GitHub CLI leaf commands: 80 / 210 (38.1%).
 
-GraphQL resolvers: 76 / 5697 schema fields (1.3%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
+GraphQL resolvers: 76 / 5709 schema fields (1.3%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
 
 Python bindings: 74 / 85 public methods.
 

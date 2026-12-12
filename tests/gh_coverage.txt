@@ -1,5 +1,5 @@
 # What the gh_cli tests exercise; generated, do not edit by hand.
-# gh version 2.106.1 (2026-12-04)
+# gh version 2.107.0 (2026-12-10)
 command api
 command auth setup-git
 command auth status
