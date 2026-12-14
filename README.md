@@ -271,7 +271,7 @@ REST operations: 287 / 1295 (22.2%).
 | teams | 15 | 32 | 46.9% |
 | users | 11 | 55 | 20.0% |
 
-GitHub CLI leaf commands: 80 / 210 (38.1%).
+GitHub CLI leaf commands: 80 / 209 (38.3%).
 
 GraphQL resolvers: 76 / 5709 schema fields (1.3%). The published schema is served. A field without a resolver reads the same-named key of its parent object and returns the error `Not implemented by ninot-github: Type.field` when that key is absent.
 
