@@ -220,7 +220,7 @@ limits.
 
 ## Status
 
-REST operations: 287 / 1295 (22.2%).
+REST operations: 287 / 1301 (22.1%).
 
 | Tag | Implemented | Total | % |
 | --- | ---: | ---: | ---: |
@@ -236,7 +236,7 @@ REST operations: 287 / 1295 (22.2%).
 | checks | 12 | 12 | 100.0% |
 | classroom | 0 | 6 | 0.0% |
 | code-quality | 0 | 4 | 0.0% |
-| code-scanning | 0 | 25 | 0.0% |
+| code-scanning | 0 | 26 | 0.0% |
 | code-security | 0 | 20 | 0.0% |
 | codes-of-conduct | 0 | 2 | 0.0% |
 | codespaces | 0 | 48 | 0.0% |
@@ -261,7 +261,7 @@ REST operations: 287 / 1295 (22.2%).
 | packages | 0 | 27 | 0.0% |
 | private-registries | 0 | 6 | 0.0% |
 | projects | 0 | 26 | 0.0% |
-| pulls | 27 | 36 | 75.0% |
+| pulls | 27 | 41 | 65.9% |
 | rate-limit | 1 | 1 | 100.0% |
 | reactions | 12 | 15 | 80.0% |
 | repos | 47 | 204 | 23.0% |
