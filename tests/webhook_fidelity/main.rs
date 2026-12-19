@@ -8,6 +8,7 @@
 
 mod collect;
 mod compare;
+mod schema;
 
 #[path = "../common/mod.rs"]
 mod common;
@@ -110,8 +111,15 @@ const NO_EXAMPLE: &[(&str, &str)] = &[
 const NOT_EMITTED: &[(&str, &str)] = &[("check_suite", "completed"), ("release", "released")];
 
 #[test]
-fn delivered_payloads_match_octokit_examples() {
-    let payloads = collect::collect();
+fn delivered_payloads_match_their_schemas_and_octokit_examples() {
+    let deliveries = collect::collect();
+    schema::assert_valid(&deliveries);
+    let mut payloads = BTreeMap::new();
+    for delivery in deliveries {
+        let payload = delivery.payload();
+        let action = payload["action"].as_str().unwrap_or_default().to_owned();
+        payloads.entry((delivery.event, action)).or_insert(payload);
+    }
     for (event, action) in NOT_EMITTED {
         assert!(
             !payloads.contains_key(&((*event).to_owned(), (*action).to_owned())),

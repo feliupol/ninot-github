@@ -1,17 +1,17 @@
-//! Builds one payload per delivered (event, action), the same way the webhook tests do.
+//! Drives webhook events through the server fixture and REST API.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
 use ninot_github::fixtures::SeedField;
-use ninot_github::{Server, fixtures};
+use ninot_github::{Delivery, Server, fixtures};
 use serde_json::{Value, json};
 
 use crate::common::{Api, Receiver};
 
-pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
-    let server = Server::start().unwrap();
+/// All deliveries, including variants that share an event and action.
+pub(crate) fn collect() -> Vec<Delivery> {
+    let server = super::schema::server();
     server.add_user("alice");
     let repository = server
         .add_repository("admin", "tool", false, None, None, "main")
@@ -22,6 +22,9 @@ pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
     let first_sha = first.sha().to_owned();
     repository
         .commit_file("feature", Path::new("file.txt"), b"one\n", "Add file")
+        .unwrap();
+    repository
+        .commit_file("stable", Path::new("file.txt"), b"one\n", "Add file")
         .unwrap();
     let second = repository
         .commit_file("main", Path::new("file.txt"), b"two\n", "Update file")
@@ -105,7 +108,16 @@ pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
     let pull_number = pull.body["number"].as_u64().unwrap();
     let pull_path = format!("/repos/admin/tool/pulls/{pull_number}");
     assert_eq!(
-        admin.patch(&pull_path, json!({ "title": "Ready" })).status,
+        admin
+            .patch(
+                &pull_path,
+                json!({ "title": "Ready", "body": "notes", "base": "stable" })
+            )
+            .status,
+        200
+    );
+    assert_eq!(
+        admin.patch(&pull_path, json!({ "base": "main" })).status,
         200
     );
     assert_eq!(
@@ -138,9 +150,16 @@ pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
             .status,
         200
     );
-    repository
+    let seeded = repository
         .add_pull_request(99, fixtures::PullRequestSeed::default())
-        .unwrap()
+        .unwrap();
+    seeded
+        .add_issue_comment(fixtures::IssueCommentSeed {
+            body: SeedField::present("I see it".to_owned()),
+            ..fixtures::IssueCommentSeed::default()
+        })
+        .unwrap();
+    seeded
         .add_review_comment(fixtures::ReviewCommentSeed::default())
         .unwrap();
     assert_eq!(
@@ -269,7 +288,9 @@ pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
     let release = format!("/repos/admin/tool/releases/{}", draft.body["id"]);
     assert_eq!(admin.patch(&release, json!({ "draft": false })).status, 200);
     assert_eq!(
-        admin.patch(&release, json!({ "name": "Renamed" })).status,
+        admin
+            .patch(&release, json!({ "name": "Renamed", "body": "notes" }))
+            .status,
         200
     );
     assert_eq!(admin.patch(&release, json!({ "draft": true })).status, 200);
@@ -283,10 +304,11 @@ pub(crate) fn collect() -> BTreeMap<(String, String), Value> {
             .status,
         201
     );
-    finished(&server)
+    server.wait_for_deliveries(server.deliveries().len(), Duration::from_secs(8))
 }
 
-fn app_token(server: &Server, installation: u64) -> String {
+/// An installation token for check run requests.
+pub(crate) fn app_token(server: &Server, installation: u64) -> String {
     let response = reqwest::blocking::Client::new()
         .post(format!(
             "{}/app/installations/{installation}/access_tokens",
@@ -301,38 +323,4 @@ fn app_token(server: &Server, installation: u64) -> String {
         .as_str()
         .unwrap()
         .to_owned()
-}
-
-fn finished(server: &Server) -> BTreeMap<(String, String), Value> {
-    let deadline = std::time::Instant::now() + Duration::from_secs(8);
-    loop {
-        let deliveries = server.deliveries();
-        if !deliveries.is_empty() && deliveries.iter().all(ninot_github::Delivery::finished) {
-            let mut payloads = BTreeMap::new();
-            for delivery in deliveries {
-                assert!(
-                    delivery.error.is_none(),
-                    "{} {}: {}",
-                    delivery.event,
-                    delivery.payload()["action"],
-                    delivery.error.as_deref().unwrap_or("")
-                );
-                let action = delivery
-                    .payload()
-                    .get("action")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                payloads
-                    .entry((delivery.event.clone(), action))
-                    .or_insert_with(|| delivery.payload());
-            }
-            return payloads;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "deliveries did not finish"
-        );
-        std::thread::sleep(Duration::from_millis(30));
-    }
 }

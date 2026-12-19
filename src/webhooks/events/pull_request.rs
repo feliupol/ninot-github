@@ -267,3 +267,53 @@ fn try_deliver<P: Serialize>(
         .and_then(|pull_request| payload(pull.number, pull_request, repository, sender));
     ctx.enqueue_built("pull_request", payload)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{assert_unbuilt, hooked_state};
+    use super::*;
+    use crate::fixtures::{self, PullRequestSeed};
+    use crate::render;
+    use crate::state::Permission;
+
+    #[test]
+    fn a_team_without_its_privacy_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let user = render::simple_user(&request, state.account("admin").unwrap());
+        let repository = {
+            let account = state.account("admin").unwrap();
+            render::repository_for_pull(
+                &request,
+                account,
+                account.repo("tool").unwrap(),
+                Permission::default(),
+            )
+        };
+        let pull = fixtures::seeded_pull_request(
+            &mut state,
+            &request,
+            ("admin", "tool"),
+            user,
+            repository,
+            2,
+            PullRequestSeed::default(),
+        )
+        .unwrap()
+        .data;
+        let mut team = fixtures::requested_team(&mut state, &request, "acme", "reviewers").unwrap();
+        team.privacy = None;
+        let error = review_requested_team(
+            &mut Ctx::new(&mut state, &request, "admin", "tool"),
+            &pull,
+            &team,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Missing {
+                field: "team.privacy"
+            }
+        );
+        assert_unbuilt(&state, &error);
+    }
+}

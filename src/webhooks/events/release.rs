@@ -138,3 +138,80 @@ fn asset(asset: &types::ReleaseAsset) -> Result<wt::ReleaseAsset, PayloadError> 
         url: asset.url.clone(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{hooked_state, sole_payload};
+    use super::*;
+    use crate::render;
+
+    /// A published release without assets.
+    fn sample_release(author: types::SimpleUser) -> types::Release {
+        let now = crate::time::now_utc();
+        types::Release {
+            assets: Vec::new(),
+            assets_url: "https://api.github.com/repos/admin/tool/releases/1/assets".to_owned(),
+            author,
+            body: Some("notes".to_owned()),
+            body_html: None,
+            body_text: None,
+            created_at: now,
+            discussion_url: None,
+            draft: false,
+            html_url: "https://github.com/admin/tool/releases/tag/v1".to_owned(),
+            id: 1,
+            immutable: Some(false),
+            mentions_count: None,
+            name: Some("v1".to_owned()),
+            node_id: "R_1".to_owned(),
+            prerelease: false,
+            published_at: Some(now),
+            reactions: None,
+            tag_name: "v1".to_owned(),
+            tarball_url: Some("https://api.github.com/repos/admin/tool/tarball/v1".to_owned()),
+            target_commitish: "main".to_owned(),
+            updated_at: Some(now),
+            upload_url:
+                "https://uploads.github.com/repos/admin/tool/releases/1/assets{?name,label}"
+                    .to_owned(),
+            url: "https://api.github.com/repos/admin/tool/releases/1".to_owned(),
+            zipball_url: Some("https://api.github.com/repos/admin/tool/zipball/v1".to_owned()),
+        }
+    }
+
+    #[test]
+    fn an_open_release_asset_is_delivered_uploaded() {
+        let (mut state, request) = hooked_state();
+        let author = render::simple_user(&request, state.account("admin").unwrap());
+        let mut published = sample_release(author);
+        let now = crate::time::now_utc();
+        published.assets.push(types::ReleaseAsset {
+            browser_download_url: "https://github.com/admin/tool/releases/download/v1/a.zip"
+                .to_owned(),
+            content_type: "application/zip".to_owned(),
+            created_at: now,
+            digest: None,
+            download_count: 0,
+            id: 1,
+            label: None,
+            name: "a.zip".to_owned(),
+            node_id: "RA_1".to_owned(),
+            size: 1,
+            state: types::ReleaseAssetState::Open,
+            updated_at: now,
+            uploader: None,
+            url: "https://api.github.com/repos/admin/tool/releases/assets/1".to_owned(),
+        });
+        deliver(
+            &mut Ctx::new(&mut state, &request, "admin", "tool"),
+            "published",
+            &published,
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            sole_payload(&state)["release"]["assets"][0]["state"],
+            "uploaded"
+        );
+    }
+}

@@ -250,63 +250,19 @@ fn try_deliver<P: Serialize>(
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::{assert_unbuilt, hooked_state, sole_payload};
     use super::*;
     use crate::api::ApiRequest;
-    use crate::fixtures::IssueSeed;
+    use crate::fixtures::{self, IssueSeed};
     use crate::render;
-    use crate::state::{Hook, State};
+    use crate::state::State;
     use crate::validate::check_webhook;
 
     #[test]
     fn update_actions_match_the_schema() {
-        let mut state = State::default();
-        state.add_user("admin");
-        state.create_repo("admin", "tool", false, None).unwrap();
-        let now = crate::state::now();
-        state
-            .account_mut("admin")
-            .unwrap()
-            .repo_mut("tool")
-            .unwrap()
-            .hooks
-            .push(Hook {
-                id: 1,
-                active: true,
-                events: vec!["*".to_owned()],
-                url: "http://127.0.0.1:1/hook".to_owned(),
-                content_type: "json".to_owned(),
-                secret: None,
-                insecure_ssl: "0".to_owned(),
-                created_at: now.clone(),
-                updated_at: now,
-            });
-        let request = ApiRequest::for_urls("http://127.0.0.1:1", None);
-        let user = {
-            let account = state.account("admin").unwrap();
-            render::simple_user(&request, account)
-        };
-        let issue = crate::fixtures::seeded_issue(
-            &mut state,
-            &request,
-            "admin",
-            "tool",
-            crate::state::Name::new("admin"),
-            1,
-            IssueSeed::default(),
-        )
-        .unwrap();
-        state.add_issue("admin", "tool", issue);
-        let issue = {
-            let account = state.account("admin").unwrap();
-            let repo = account.repo("tool").unwrap();
-            let context = crate::render::IssueContext {
-                state: &state,
-                request: &request,
-                owner: &account.login,
-                repo,
-            };
-            crate::render::issue(context, &repo.issues[&1])
-        };
+        let (mut state, request) = hooked_state();
+        let user = render::simple_user(&request, state.account("admin").unwrap());
+        let issue = seeded_issue(&mut state, &request);
         let mut ctx = Ctx::new(&mut state, &request, "admin", "tool");
         edited(&mut ctx, &issue, Some("Earlier"), Some("")).unwrap();
         let mut closed_issue = issue.clone();
@@ -329,5 +285,153 @@ mod tests {
                 panic!("{} {}\n{error}", delivery.event, delivery.payload());
             });
         }
+    }
+
+    #[test]
+    fn an_issue_label_given_by_name_is_delivered_as_a_label() {
+        let (mut state, request) = hooked_state();
+        let mut issue = seeded_issue(&mut state, &request);
+        issue.labels = vec![types::IssueLabelsItem::String("bug".to_owned())];
+        opened(&mut Ctx::new(&mut state, &request, "admin", "tool"), &issue).unwrap();
+        let label = &sole_payload(&state)["issue"]["labels"][0];
+        assert_eq!(label["name"], "bug");
+        assert_eq!(label["color"], "ededed");
+    }
+
+    /// An issue #1 in the repository of `hooked_state`.
+    fn seeded_issue(state: &mut State, request: &ApiRequest) -> types::Issue {
+        let issue = fixtures::seeded_issue(
+            state,
+            request,
+            "admin",
+            "tool",
+            crate::state::Name::new("admin"),
+            1,
+            IssueSeed::default(),
+        )
+        .unwrap();
+        state.add_issue("admin", "tool", issue);
+        let repo = state.account("admin").unwrap().repo("tool").unwrap();
+        let context = render::IssueContext {
+            state,
+            request,
+            owner: "admin",
+            repo,
+        };
+        render::issue(context, &repo.issues[&1])
+    }
+
+    #[test]
+    fn an_issue_state_outside_the_webhook_vocabulary_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let mut issue = seeded_issue(&mut state, &request);
+        issue.state = "merged".to_owned();
+        let error =
+            opened(&mut Ctx::new(&mut state, &request, "admin", "tool"), &issue).unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Unknown {
+                field: "issue.state",
+                value: "merged".to_owned(),
+            }
+        );
+        assert_unbuilt(&state, &error);
+    }
+
+    #[test]
+    fn an_issue_without_its_author_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let mut issue = seeded_issue(&mut state, &request);
+        issue.user = None;
+        let error =
+            opened(&mut Ctx::new(&mut state, &request, "admin", "tool"), &issue).unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Missing {
+                field: "issue.user"
+            }
+        );
+        assert_unbuilt(&state, &error);
+    }
+
+    #[test]
+    fn a_milestone_without_its_creator_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let issue = seeded_issue(&mut state, &request);
+        let now = crate::time::now_utc();
+        let milestone = types::NullableMilestone {
+            closed_at: None,
+            closed_issues: 0,
+            created_at: now,
+            creator: None,
+            description: None,
+            due_on: None,
+            html_url: "http://127.0.0.1:9/admin/tool/milestone/1".to_owned(),
+            id: 1,
+            labels_url: "http://127.0.0.1:9/repos/admin/tool/milestones/1/labels".to_owned(),
+            node_id: "MI_1".to_owned(),
+            number: 1,
+            open_issues: 1,
+            state: types::NullableMilestoneState::Open,
+            title: "v1".to_owned(),
+            updated_at: now,
+            url: "http://127.0.0.1:9/repos/admin/tool/milestones/1".to_owned(),
+        };
+        let error = milestoned(
+            &mut Ctx::new(&mut state, &request, "admin", "tool"),
+            &issue,
+            &milestone,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Missing {
+                field: "milestone.creator"
+            }
+        );
+        assert_unbuilt(&state, &error);
+    }
+
+    #[test]
+    fn a_user_without_a_gravatar_id_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let issue = seeded_issue(&mut state, &request);
+        let mut assignee = render::simple_user(&request, state.account("admin").unwrap());
+        assignee.gravatar_id = None;
+        let error = assigned(
+            &mut Ctx::new(&mut state, &request, "admin", "tool"),
+            &issue,
+            &assignee,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Missing {
+                field: "user.gravatar_id"
+            }
+        );
+        assert_unbuilt(&state, &error);
+    }
+
+    #[test]
+    fn a_user_type_outside_the_webhook_vocabulary_fails_its_delivery() {
+        let (mut state, request) = hooked_state();
+        let issue = seeded_issue(&mut state, &request);
+        let mut assignee = render::simple_user(&request, state.account("admin").unwrap());
+        assignee.type_ = "Robot".to_owned();
+        let error = assigned(
+            &mut Ctx::new(&mut state, &request, "admin", "tool"),
+            &issue,
+            &assignee,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error,
+            PayloadError::Unknown {
+                field: "user.type",
+                value: "Robot".to_owned(),
+            }
+        );
+        assert_unbuilt(&state, &error);
     }
 }

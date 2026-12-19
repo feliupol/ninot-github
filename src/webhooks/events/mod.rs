@@ -20,9 +20,6 @@ pub(crate) mod status;
 pub(crate) mod workflow_job;
 pub(crate) mod workflow_run;
 
-#[cfg(test)]
-mod schema;
-
 use std::path::PathBuf;
 
 use serde::Serialize;
@@ -175,5 +172,82 @@ impl<'a> Ctx<'a> {
                 Err(error)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Hook;
+    use serde_json::Value;
+
+    /// An active hook subscribed to every event.
+    fn hook() -> Hook {
+        let now = crate::state::now();
+        Hook {
+            id: 1,
+            active: true,
+            events: vec!["*".to_owned()],
+            url: "http://127.0.0.1:9/hook".to_owned(),
+            content_type: "json".to_owned(),
+            secret: None,
+            insecure_ssl: "0".to_owned(),
+            created_at: now.clone(),
+            updated_at: now,
+        }
+    }
+
+    /// A repository `admin/tool` with a hook for every event, and payload validation on.
+    pub(super) fn hooked_state() -> (State, ApiRequest) {
+        let mut state = State::default();
+        state.validate_payloads = true;
+        state.add_user("admin");
+        state.create_repo("admin", "tool", false, None).unwrap();
+        state
+            .account_mut("admin")
+            .unwrap()
+            .repo_mut("tool")
+            .unwrap()
+            .hooks
+            .push(hook());
+        (state, ApiRequest::for_urls("http://127.0.0.1:9", None))
+    }
+
+    /// The only delivery of `state`, which must match its schema.
+    pub(super) fn sole_payload(state: &State) -> Value {
+        let [delivery] = &state.deliveries[..] else {
+            panic!("{} deliveries", state.deliveries.len());
+        };
+        assert_eq!(delivery.error, None, "{}", delivery.payload());
+        delivery.payload()
+    }
+
+    /// The only delivery of `state` records `error` and carries no payload.
+    pub(super) fn assert_unbuilt(state: &State, error: &PayloadError) {
+        let [delivery] = &state.deliveries[..] else {
+            panic!("{} deliveries", state.deliveries.len());
+        };
+        assert_eq!(
+            delivery.error.as_deref(),
+            Some(format!("ninot-github could not build the payload: {error}").as_str())
+        );
+        assert_eq!(delivery.payload(), Value::Null);
+    }
+
+    #[test]
+    fn a_payload_that_cannot_be_built_answers_500_naming_the_field_and_value() {
+        let response = crate::api::ApiResponse::from(PayloadError::Unknown {
+            field: "issue.state",
+            value: "merged".to_owned(),
+        });
+        assert_eq!(response.status, 500);
+        let crate::api::Body::Json(body) = &response.body else {
+            panic!("a JSON error body");
+        };
+        assert_eq!(
+            body["message"],
+            "ninot-github could not build the webhook payload: issue.state is \"merged\", which the \
+             webhook schema does not allow"
+        );
     }
 }
