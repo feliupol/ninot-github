@@ -9,7 +9,7 @@ use crate::api::ApiRequest;
 use crate::render;
 use crate::state::{
     Account, CheckRunApp, CheckRunRecord, CommitStatusRecord, Issue, IssueState, JobRecord, Name,
-    SeededCheckRun, State, StatusState, WorkflowRunRecord, fold,
+    SeededCheckRun, State, StatusState, WorkflowRunRecord,
 };
 use crate::time;
 use crate::types;
@@ -1147,7 +1147,7 @@ fn seeded_issue_label(
         .account(owner)
         .and_then(|account| account.repo(repo_name))
         .ok_or_else(|| invalid_seed(format!("no repository {owner}/{repo_name}")))?;
-    if let Some(stored) = repo.labels.get(fold(&label.name).as_ref()) {
+    if let Some(stored) = repo.labels.get(&label.name) {
         let rendered = render::label(state, request, owner, repo_name, stored);
         let conflicts = seed.conflicts_with(&rendered);
         if !conflicts.is_empty() {

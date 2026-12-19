@@ -328,7 +328,7 @@ fn transfer_issue(env: &Env, _: &Map, args: &Map) -> Result<Output, Error> {
     // Labels and milestones stay only when the destination already defines them.
     issue
         .labels
-        .retain(|label| dest.labels.contains_key(label.folded()));
+        .retain(|label| dest.labels.contains(label.as_str()));
     if issue
         .milestone
         .is_some_and(|number| !dest.milestones.contains_key(&number))

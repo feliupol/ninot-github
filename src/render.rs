@@ -1411,7 +1411,7 @@ pub fn issue(context: IssueContext<'_>, issue: &Issue) -> types::Issue {
             let stored = context
                 .repo
                 .labels
-                .get(name.folded())
+                .get(name.as_str())
                 .unwrap_or_else(|| panic!("issue label {name} is not stored"));
             label_on_issue(&self::label(
                 context.state,

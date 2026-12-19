@@ -20,7 +20,7 @@ use crate::api::{ApiRequest, ApiResponse, ApiResult};
 use crate::handlers::repos::{Found, find_repo};
 use crate::operation::ops;
 use crate::render;
-use crate::state::{LabelRecord, Name, NameMap, State, lock};
+use crate::state::{LabelRecord, Name, State, lock};
 use crate::types;
 
 impl Handler for ops::IssuesCreateLabel {
@@ -98,7 +98,7 @@ impl Handler for ops::IssuesDeleteLabel {
         }
         super::require_push(&found)?;
         let repo = found.repo_mut(&mut state);
-        repo.labels.remove_name(&key);
+        repo.labels.remove(&key);
         let now = crate::time::now_utc();
         for issue in repo.issues.values_mut() {
             let before = issue.labels.len();
@@ -272,7 +272,7 @@ fn store_patch(
     key: &str,
     patch: LabelPatch,
 ) -> Result<types::Label, ApiResponse> {
-    let mut record = match found.repo(state).labels.get_name(key) {
+    let mut record = match found.repo(state).labels.get(key) {
         Some(record) => record.clone(),
         None => super::catalog(state, request, found)
             .remove(key)
@@ -288,7 +288,7 @@ fn store_patch(
     let label = super::render_label(state, request, found, &record);
     let repo = found.repo_mut(state);
     rewrite_copies(repo, key, &label);
-    repo.labels.remove_name(key);
+    repo.labels.remove(key);
     repo.labels.insert(Name::new(&record.name), record);
     Ok(label)
 }

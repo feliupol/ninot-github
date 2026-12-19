@@ -135,8 +135,7 @@ fn label_key(name: &str) -> String {
 pub(crate) fn ensure_label(repo: &mut Repo, label: &types::Label) -> Name {
     let stored = repo
         .labels
-        .entry(Name::new(label.name.clone()))
-        .or_insert_with(|| label.clone().into());
+        .get_or_insert_with(&label.name, || label.clone().into());
     Name::new(stored.name.clone())
 }
 
@@ -158,7 +157,11 @@ pub(crate) fn resolve_issue_label(
         state,
         request,
         found,
-        &found.repo(state).labels[stored.folded()],
+        found
+            .repo(state)
+            .labels
+            .get(stored.as_str())
+            .expect("label is stored by ensure_label"),
     )
 }
 

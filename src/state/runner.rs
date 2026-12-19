@@ -1,6 +1,6 @@
 //! Self-hosted Actions runners, runner groups and the one-time tokens that register them.
 
-use super::{Account, AccountKind, Name, NameMap, State};
+use super::{Account, AccountKind, State};
 use crate::api::ApiResponse;
 use crate::time::{format_timestamp, unix_now};
 
@@ -424,7 +424,7 @@ impl State {
             .account(org)
             .unwrap()
             .runner_label_ids
-            .get_name(&name)
+            .get(&name)
             .copied()
         {
             Some(id) => id,
@@ -433,7 +433,7 @@ impl State {
                 self.account_mut(org)
                     .unwrap()
                     .runner_label_ids
-                    .insert(Name::new(name.clone()), id);
+                    .insert(name.as_str(), id);
                 id
             }
         };

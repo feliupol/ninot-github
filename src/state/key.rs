@@ -1,7 +1,7 @@
 //! Map keys for state: names GitHub compares without case, and commit SHAs.
 
 use std::borrow::{Borrow, Cow};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
@@ -73,13 +73,6 @@ impl Ord for Name {
     }
 }
 
-/// Borrows the folded form, so a map keyed by `Name` takes `&fold(name)` as a key.
-impl Borrow<str> for Name {
-    fn borrow(&self) -> &str {
-        &self.folded
-    }
-}
-
 impl fmt::Display for Name {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.display)
@@ -104,42 +97,74 @@ impl From<String> for Name {
     }
 }
 
-/// Lookups by any spelling of a name in a map keyed by [`Name`].
-pub trait NameMap<V> {
-    fn get_name(&self, name: &str) -> Option<&V>;
-    fn get_name_mut(&mut self, name: &str) -> Option<&mut V>;
-    fn remove_name(&mut self, name: &str) -> Option<V>;
+/// Only the private map key can be queried with a raw, already folded string.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct MapKey(Name);
 
-    fn contains_name(&self, name: &str) -> bool {
-        self.get_name(name).is_some()
+impl Borrow<str> for MapKey {
+    fn borrow(&self) -> &str {
+        self.0.folded()
     }
 }
 
-impl<V> NameMap<V> for HashMap<Name, V> {
-    fn get_name(&self, name: &str) -> Option<&V> {
-        self.get(fold(name).as_ref())
-    }
+/// A case-insensitive map ordered by folded name, retaining the first spelling of each key.
+pub struct NameMap<V>(BTreeMap<MapKey, V>);
 
-    fn get_name_mut(&mut self, name: &str) -> Option<&mut V> {
-        self.get_mut(fold(name).as_ref())
-    }
-
-    fn remove_name(&mut self, name: &str) -> Option<V> {
-        self.remove(fold(name).as_ref())
+impl<V> Default for NameMap<V> {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
-impl<V> NameMap<V> for BTreeMap<Name, V> {
-    fn get_name(&self, name: &str) -> Option<&V> {
-        self.get(fold(name).as_ref())
+impl<V> NameMap<V> {
+    /// Creates an empty map.
+    pub fn new() -> Self {
+        Self(BTreeMap::new())
     }
 
-    fn get_name_mut(&mut self, name: &str) -> Option<&mut V> {
-        self.get_mut(fold(name).as_ref())
+    /// Returns the value for any spelling of `name`.
+    pub fn get(&self, name: &str) -> Option<&V> {
+        self.0.get(fold(name).as_ref())
     }
 
-    fn remove_name(&mut self, name: &str) -> Option<V> {
-        self.remove(fold(name).as_ref())
+    /// Returns the mutable value for any spelling of `name`.
+    pub fn get_mut(&mut self, name: &str) -> Option<&mut V> {
+        self.0.get_mut(fold(name).as_ref())
+    }
+
+    /// Whether the map contains `name`, ignoring case.
+    pub fn contains(&self, name: &str) -> bool {
+        self.get(name).is_some()
+    }
+
+    /// Stores `value`, returning any previous value for the same name.
+    pub fn insert(&mut self, name: impl Into<Name>, value: V) -> Option<V> {
+        self.0.insert(MapKey(name.into()), value)
+    }
+
+    /// Returns the stored value, creating it only if the name is absent.
+    pub(crate) fn get_or_insert_with(&mut self, name: &str, create: impl FnOnce() -> V) -> &mut V {
+        self.0.entry(MapKey(name.into())).or_insert_with(create)
+    }
+
+    /// Removes and returns the value for any spelling of `name`.
+    pub fn remove(&mut self, name: &str) -> Option<V> {
+        self.0.remove(fold(name).as_ref())
+    }
+
+    /// Original spellings in folded name order.
+    pub fn keys(&self) -> impl Iterator<Item = &Name> {
+        self.0.keys().map(|key| &key.0)
+    }
+
+    /// Values in folded name order.
+    pub fn values(&self) -> impl Iterator<Item = &V> {
+        self.0.values()
+    }
+
+    /// Mutable values in folded name order.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
+        self.0.values_mut()
     }
 }
 
@@ -223,7 +248,7 @@ impl fmt::Debug for Sha {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, HashMap};
+    use std::collections::HashMap;
 
     use super::{Name, NameMap, Sha, fold};
 
@@ -247,21 +272,29 @@ mod tests {
     }
 
     #[test]
-    fn maps_look_names_up_in_any_case() {
-        let mut hashed = HashMap::new();
-        hashed.insert(Name::new("Alice"), 1);
-        assert_eq!(hashed.get_name("ALICE"), Some(&1));
-        assert!(hashed.contains_name("alice"));
-        *hashed.get_name_mut("aLiCe").unwrap() += 1;
-        assert_eq!(hashed.remove_name("alice"), Some(2));
-        assert!(hashed.is_empty());
+    fn account_map_accepts_mixed_case_lookups() {
+        let mut state = crate::State::default();
+        state.add_user("Octocat");
+        let account = state.accounts.get("OCTOCAT").unwrap();
+        assert_eq!(account.login, "Octocat");
+    }
 
-        let mut ordered = BTreeMap::new();
-        ordered.insert(Name::new("Bob"), ());
-        ordered.insert(Name::new("bob"), ());
-        assert_eq!(ordered.len(), 1);
-        assert_eq!(ordered.keys().next().unwrap().as_str(), "Bob");
-        assert!(ordered.contains_name("BOB"));
+    #[test]
+    fn name_map_ignores_case_for_every_operation() {
+        let mut names = NameMap::new();
+        assert_eq!(names.insert("Alice", 1), None);
+        assert_eq!(names.get("ALICE"), Some(&1));
+        assert!(names.contains("aLiCe"));
+        *names.get_mut("ALIce").unwrap() += 1;
+        assert_eq!(*names.get_or_insert_with("aLICE", || 0), 2);
+        assert_eq!(names.insert(Name::new("aliCE"), 3), Some(2));
+        names.insert("BOB", 4);
+        assert_eq!(
+            names.keys().map(Name::as_str).collect::<Vec<_>>(),
+            ["Alice", "BOB"]
+        );
+        assert_eq!(names.remove("AlIcE"), Some(3));
+        assert!(!names.contains("alice"));
     }
 
     #[test]

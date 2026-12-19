@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::repo_setup::{OrgActionsSecret, OrgActionsVariable};
-use super::{Name, NameMap, Repo, Runner, RunnerGroup, SshKey, UserProfile};
+use super::{NameMap, Repo, Runner, RunnerGroup, SshKey, UserProfile};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccountKind {
@@ -42,7 +42,7 @@ pub struct Account {
     /// An organization's teams by lowercase slug.
     pub teams: BTreeMap<String, Team>,
     /// Repositories by name.
-    pub(crate) repos: BTreeMap<Name, Repo>,
+    pub(crate) repos: NameMap<Repo>,
     /// Self-hosted Actions runners by id.
     pub runners: BTreeMap<u64, Runner>,
     /// Self-hosted runner groups by id.
@@ -51,7 +51,7 @@ pub struct Account {
     ///
     /// Source: <https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/using-labels-with-self-hosted-runners>
     /// ("Labels are case-insensitive.")
-    pub(super) runner_label_ids: BTreeMap<Name, u64>,
+    pub(super) runner_label_ids: NameMap<u64>,
     /// Billing plan a fixture set; `None` applies no plan limits.
     pub plan: Option<super::Plan>,
     /// A user's own profile details; unused for organizations, which keep `profile`.
@@ -144,11 +144,11 @@ impl Account {
     }
 
     pub fn repo(&self, name: &str) -> Option<&Repo> {
-        self.repos.get_name(name)
+        self.repos.get(name)
     }
 
     pub fn repo_mut(&mut self, name: &str) -> Option<&mut Repo> {
-        self.repos.get_name_mut(name)
+        self.repos.get_mut(name)
     }
 
     pub fn repos(&self) -> impl Iterator<Item = &Repo> {

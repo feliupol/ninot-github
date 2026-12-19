@@ -8,9 +8,7 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-use super::{
-    CheckRunRecord, CommitStatusRecord, Hook, Issue, IssueEvent, Name, NameMap, Release, State,
-};
+use super::{CheckRunRecord, CommitStatusRecord, Hook, Issue, IssueEvent, NameMap, Release, State};
 use crate::api::{ApiResponse, Caller};
 use crate::types::{
     FullRepositoryMergeCommitMessage, FullRepositoryMergeCommitTitle,
@@ -43,7 +41,7 @@ pub struct Repo {
     ///
     /// Labels that only exist because an issue or pull request was seeded with them are not
     /// copied here. Reads merge this map with those copies.
-    pub labels: BTreeMap<Name, LabelRecord>,
+    pub labels: NameMap<LabelRecord>,
     /// Milestones by their repository-local number.
     pub milestones: BTreeMap<u64, Milestone>,
     /// Workflow runs, ordered as the Actions API lists them.
@@ -599,7 +597,7 @@ impl State {
             .as_ref()
             .map(|root| root.join(format!("{id}.git")));
         let account = self.account_mut(owner).ok_or_else(ApiResponse::not_found)?;
-        if account.repos.contains_name(name) {
+        if account.repos.contains(name) {
             return Err(ApiResponse::validation_failed(
                 "Repository",
                 "name",
@@ -608,7 +606,7 @@ impl State {
         }
         let created = crate::time::now_utc();
         account.repos.insert(
-            Name::new(name),
+            name,
             Repo {
                 id,
                 name: name.to_owned(),
@@ -624,7 +622,7 @@ impl State {
                 releases: Vec::new(),
                 pull_requests: BTreeMap::new(),
                 issues: BTreeMap::new(),
-                labels: BTreeMap::new(),
+                labels: NameMap::new(),
                 milestones: BTreeMap::new(),
                 workflow_runs: Vec::new(),
                 workflow_jobs: BTreeMap::new(),
@@ -646,18 +644,15 @@ impl State {
         );
         self.redirects
             .remove(&format!("{}/{}", owner.to_lowercase(), name.to_lowercase()));
-        Ok(self
-            .account_mut(owner)
-            .unwrap()
-            .repos
-            .get_name_mut(name)
-            .unwrap())
+        self.account_mut(owner)
+            .and_then(|account| account.repo_mut(name))
+            .ok_or_else(ApiResponse::not_found)
     }
 
     /// Removes a repository and any redirects pointing at it. Its `git_dir` stays on disk for
     /// the caller to remove with the lock released.
     pub fn delete_repo(&mut self, owner: &str, name: &str) -> Option<Repo> {
-        let repo = self.account_mut(owner)?.repos.remove_name(name)?;
+        let repo = self.account_mut(owner)?.repos.remove(name)?;
         let (owner, name) = (owner.to_lowercase(), name.to_lowercase());
         self.redirects.retain(|_, (to_owner, to_name)| {
             to_owner.to_lowercase() != owner || to_name.to_lowercase() != name
@@ -686,13 +681,13 @@ impl State {
         }
         let mut repo = self
             .account_mut(owner)
-            .and_then(|account| account.repos.remove_name(name))
+            .and_then(|account| account.repos.remove(name))
             .ok_or_else(ApiResponse::not_found)?;
         repo.name = new_name.to_owned();
         repo.updated_at = crate::time::now_utc();
         let target = self.account_mut(new_owner).unwrap();
         let new_owner = target.login.clone();
-        target.repos.insert(Name::new(new_name), repo);
+        target.repos.insert(new_name, repo);
         let old = format!("{}/{}", owner.to_lowercase(), name.to_lowercase());
         for (to_owner, to_name) in self.redirects.values_mut() {
             if format!("{}/{}", to_owner.to_lowercase(), to_name.to_lowercase()) == old {

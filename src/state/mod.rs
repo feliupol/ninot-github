@@ -85,7 +85,7 @@ pub struct State {
     /// What the Actions runner's service endpoints serve: tokens, sessions and queued jobs.
     pub(crate) actions_service: actions_service::ActionsService,
     /// Users and organizations by login.
-    pub(crate) accounts: BTreeMap<Name, Account>,
+    pub(crate) accounts: NameMap<Account>,
     /// Old `owner/name` (lowercase) of renamed or transferred repositories, to the current one.
     redirects: HashMap<String, (String, String)>,
     last_id: u64,
@@ -302,10 +302,10 @@ impl State {
     }
 
     fn add_account(&mut self, login: &str, kind: AccountKind) -> &mut Account {
-        if !self.accounts.contains_name(login) {
+        if !self.accounts.contains(login) {
             let id = self.next_id();
             self.accounts.insert(
-                Name::new(login),
+                login,
                 Account {
                     id,
                     login: login.to_owned(),
@@ -318,10 +318,10 @@ impl State {
                     public_members: BTreeSet::new(),
                     profile: OrgProfile::default(),
                     teams: BTreeMap::new(),
-                    repos: BTreeMap::new(),
+                    repos: NameMap::new(),
                     runners: BTreeMap::new(),
                     runner_groups: BTreeMap::new(),
-                    runner_label_ids: BTreeMap::new(),
+                    runner_label_ids: NameMap::new(),
                     plan: None,
                     user_profile: UserProfile::default(),
                     ssh_keys: Vec::new(),
@@ -329,7 +329,9 @@ impl State {
                 },
             );
         }
-        self.accounts.get_name_mut(login).unwrap()
+        self.accounts
+            .get_mut(login)
+            .expect("account exists after insertion")
     }
 
     /// Issues a token acting as `login`, which must be an existing user.
@@ -381,11 +383,11 @@ impl State {
     }
 
     pub fn account(&self, login: &str) -> Option<&Account> {
-        self.accounts.get_name(login)
+        self.accounts.get(login)
     }
 
     pub fn account_mut(&mut self, login: &str) -> Option<&mut Account> {
-        self.accounts.get_name_mut(login)
+        self.accounts.get_mut(login)
     }
 
     pub fn accounts(&self) -> impl Iterator<Item = &Account> {
