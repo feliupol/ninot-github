@@ -156,6 +156,7 @@ fn check_conclusion(conclusion: crate::types::CheckRunConclusion) -> CheckConclu
         crate::types::CheckRunConclusion::Skipped => CheckConclusionState::Skipped,
         crate::types::CheckRunConclusion::Success => CheckConclusionState::Success,
         crate::types::CheckRunConclusion::TimedOut => CheckConclusionState::TimedOut,
+        crate::types::CheckRunConclusion::Stale => CheckConclusionState::Stale,
     }
 }
 
@@ -180,5 +181,22 @@ fn status_state(status: CheckStatusState) -> CheckRunState {
         CheckStatusState::Pending => CheckRunState::Pending,
         CheckStatusState::Queued | CheckStatusState::Requested => CheckRunState::Queued,
         CheckStatusState::Waiting => CheckRunState::Waiting,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_check_runs_report_the_stale_conclusion() {
+        assert_eq!(
+            check_conclusion(crate::types::CheckRunConclusion::Stale),
+            CheckConclusionState::Stale
+        );
+        assert_eq!(
+            conclusion_state(CheckConclusionState::Stale),
+            CheckRunState::Stale
+        );
     }
 }

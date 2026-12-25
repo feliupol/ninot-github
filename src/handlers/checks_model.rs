@@ -551,5 +551,19 @@ fn map_conclusion(value: types::CheckRunConclusion) -> types::CheckSuiteConclusi
         types::CheckRunConclusion::Skipped => types::CheckSuiteConclusion::Skipped,
         types::CheckRunConclusion::TimedOut => types::CheckSuiteConclusion::TimedOut,
         types::CheckRunConclusion::ActionRequired => types::CheckSuiteConclusion::ActionRequired,
+        types::CheckRunConclusion::Stale => types::CheckSuiteConclusion::Stale,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_check_runs_map_to_the_stale_suite_conclusion() {
+        assert_eq!(
+            map_conclusion(types::CheckRunConclusion::Stale),
+            types::CheckSuiteConclusion::Stale
+        );
     }
 }
